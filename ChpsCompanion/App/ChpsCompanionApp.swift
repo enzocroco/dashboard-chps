@@ -1,0 +1,107 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct ChpsCompanionApp: App {
+    @State private var router = AppRouter()
+    @State private var sync: CalendarSyncEngine
+    @State private var vault: VaultService
+    @State private var files: FileLibrary
+    private let container: ModelContainer
+
+    init() {
+        // Conteneur unique pour tout le processus : si SwiftUI recrée la structure `App`, on ne doit
+        // jamais ouvrir une seconde base (en démo, ce serait une base en mémoire vide pour les vues).
+        let container = ChpsCompanionApp.sharedContainer
+        self.container = container
+        _sync = State(initialValue: CalendarSyncEngine(context: container.mainContext))
+        let vault = VaultService()
+        _vault = State(initialValue: vault)
+        _files = State(initialValue: FileLibrary(context: container.mainContext, vault: vault))
+        #if DEBUG
+        // Options de lancement pour les captures : `--section=calendar`, `--course=CHPS-701`, `--palette`.
+        // Le routeur est construit ici puis confié à `State(initialValue:)` : modifier `_router.wrappedValue`
+        // dans `init` n'aurait aucun effet (la valeur de `@State` est créée à l'installation de la vue).
+        let arguments = CommandLine.arguments
+        let launchRouter = AppRouter()
+        if let argument = arguments.first(where: { $0.hasPrefix("--section=") }),
+           let section = AppSection(rawValue: String(argument.dropFirst("--section=".count))) {
+            launchRouter.section = section
+        }
+        if let argument = arguments.first(where: { $0.hasPrefix("--course=") }) {
+            launchRouter.section = .courses
+            launchRouter.openCourseCode = String(argument.dropFirst("--course=".count))
+        }
+        launchRouter.isCommandPalettePresented = arguments.contains("--palette")
+        _router = State(initialValue: launchRouter)
+        #endif
+    }
+
+    var body: some Scene {
+        WindowGroup("Master CHPS") {
+            RootView()
+                .environment(router)
+                .environment(sync)
+                .environment(vault)
+                .environment(files)
+                .environment(\.locale, DS.locale)
+                .preferredColorScheme(.light)
+                .tint(DS.Palette.accent)
+                .frame(minWidth: 1120, minHeight: 720)
+        }
+        .modelContainer(container)
+        .defaultSize(width: 1360, height: 880)
+        .windowToolbarStyle(.unified(showsTitle: false))
+        .commands {
+            AppCommands(router: router)
+        }
+
+        Settings {
+            SettingsView()
+                .environment(sync)
+                .environment(vault)
+                .environment(files)
+                .environment(\.locale, DS.locale)
+                .preferredColorScheme(.light)
+                .tint(DS.Palette.accent)
+        }
+        .modelContainer(container)
+    }
+}
+
+extension ChpsCompanionApp {
+    @MainActor static let sharedContainer = makeContainer()
+
+    @MainActor
+    static func makeContainer() -> ModelContainer {
+        let schema = Schema(ModelSchema.models)
+        do {
+            return try ModelContainer(for: schema)
+        } catch {
+            fatalError("Base SwiftData impossible à ouvrir : \(error)")
+        }
+    }
+}
+
+struct AppCommands: Commands {
+    let router: AppRouter
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Nouveau devoir…") { router.newAssignment() }
+                .keyboardShortcut("n", modifiers: .command)
+            Button("Nouvelle UE…") { router.newCourse() }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+        }
+
+        CommandMenu("Aller") {
+            ForEach(AppSection.allCases) { section in
+                Button(section.title) { router.go(section) }
+                    .keyboardShortcut(section.shortcut, modifiers: .command)
+            }
+            Divider()
+            Button("Palette de commandes") { router.toggleCommandPalette() }
+                .keyboardShortcut("k", modifiers: .command)
+        }
+    }
+}

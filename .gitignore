@@ -1,0 +1,17 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+
+# macOS
+.DS_Store
+
+# Fichiers de travail locaux (non publiés)
+CLAUDE.md
+.claude/
+*.png
+!ChpsCompanion/Assets.xcassets/**/*.png
+*.jpg
+*.webp
