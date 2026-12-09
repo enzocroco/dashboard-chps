@@ -60,7 +60,7 @@ struct CourseDetailView: View {
 }
 
 /// Confirmation d'import, masquée automatiquement.
-private struct ImportToast: View {
+struct ImportToast: View {
     let message: String
     let onDismiss: () -> Void
 

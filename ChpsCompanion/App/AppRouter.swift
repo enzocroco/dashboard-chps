@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Sendable {
-    case dashboard, courses, assignments, calendar
+    case dashboard, courses, assignments, calendar, library
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .courses: "Matières"
         case .assignments: "Devoirs"
         case .calendar: "Calendrier"
+        case .library: "Bibliothèque"
         }
     }
 
@@ -22,6 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .courses: "books.vertical"
         case .assignments: "tray.full"
         case .calendar: "calendar"
+        case .library: "folder"
         }
     }
 
@@ -31,6 +33,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .courses: "2"
         case .assignments: "3"
         case .calendar: "4"
+        case .library: "5"
         }
     }
 
@@ -40,6 +43,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .courses: "⌘2"
         case .assignments: "⌘3"
         case .calendar: "⌘4"
+        case .library: "⌘5"
         }
     }
 }
@@ -79,6 +83,9 @@ final class AppRouter {
     var assignmentEditor: AssignmentEditorRequest?
     var noteEditor: NoteEditorRequest?
     var pdfViewer: PDFViewerRequest?
+    /// Bibliothèque : vue (fichiers / notes) et classement sélectionné.
+    var libraryMode: LibraryMode = .files
+    var libraryScope: LibraryScope = .all
 
     func go(_ section: AppSection) {
         self.section = section
@@ -89,6 +96,13 @@ final class AppRouter {
         self.semester = semester
         section = .courses
         openCourseCode = courseCode
+    }
+
+    /// Ouvre la bibliothèque, éventuellement filtrée sur une UE.
+    func openLibrary(_ mode: LibraryMode, courseCode: String? = nil) {
+        libraryMode = mode
+        libraryScope = courseCode.map { .course($0) } ?? .all
+        go(.library)
     }
 
     func closeCourse() {

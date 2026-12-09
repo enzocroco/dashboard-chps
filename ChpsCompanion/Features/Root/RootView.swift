@@ -87,6 +87,8 @@ struct RootView: View {
             AssignmentsView()
         case .calendar:
             CalendarView()
+        case .library:
+            LibraryView()
         }
     }
 }

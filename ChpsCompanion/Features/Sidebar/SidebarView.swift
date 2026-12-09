@@ -103,7 +103,7 @@ struct SidebarView: View {
         switch section {
         case .courses: semesterCourses.isEmpty ? nil : semesterCourses.count
         case .assignments: pendingAssignments.isEmpty ? nil : pendingAssignments.count
-        case .dashboard, .calendar: nil
+        case .dashboard, .calendar, .library: nil
         }
     }
 }

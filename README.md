@@ -43,7 +43,7 @@ L'app s'ouvre sur un tableau de bord vide. Pour la remplir, dans l'ordre conseil
 
 ## Utilisation
 
-L'app est organisée en quatre sections, accessibles par la barre latérale ou `⌘1` à `⌘4`.
+L'app est organisée en cinq sections, accessibles par la barre latérale ou `⌘1` à `⌘5`.
 
 ### Tableau de bord — `⌘1`
 Vue d'ensemble : prochain cours, prochains rendus classés par urgence, progression par UE et charge de travail à venir.
@@ -62,6 +62,12 @@ Tous les devoirs, toutes matières confondues, triés par échéance. Survolez u
 ### Calendrier — `⌘4`
 Vue Jour / Semaine / Mois qui croise les cours importés (Google Calendar, ADE) et les échéances de vos devoirs.
 
+### Bibliothèque — `⌘5`
+Vue globale de tous vos **fichiers de cours** et de toutes vos **notes Obsidian**, rangés par semestre puis par UE :
+- basculez entre **Fichiers** et **Notes** ; la colonne de gauche filtre par semestre, par UE ou « Hors UE » ;
+- **Fichiers** : liste en colonnes (catégorie, pages, taille, date d'ajout), filtre par catégorie (Cours, Sujet TP, Article, Schéma), tri par date, nom ou taille ; `↑` `↓` pour parcourir, `Espace` pour l'aperçu, `↵` ou double-clic pour ouvrir ; glissez des PDF sur la vue d'une UE pour les importer ;
+- **Notes** : notes liées à chaque UE (note index en tête), puis les autres notes du Vault ; recherche dans les titres, extraits et `#tags`, ouverture dans l'app ou dans Obsidian.
+
 ### Palette de commandes — `⌘K`
 Recherche rapide pour sauter vers une matière, un devoir ou une section, ou lancer une action sans toucher la souris.
 
@@ -76,6 +82,7 @@ Recherche rapide pour sauter vers une matière, un devoir ou une section, ou lan
 | `⌘2` | Matières |
 | `⌘3` | Devoirs |
 | `⌘4` | Calendrier |
+| `⌘5` | Bibliothèque |
 | `Espace` | Aperçu rapide du fichier sélectionné |
 | `⌘,` | Réglages |
 
