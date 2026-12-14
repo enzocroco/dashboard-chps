@@ -183,7 +183,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.local.chpscompanion;
 				PRODUCT_NAME = DashboardCHPS;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -209,7 +209,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.local.chpscompanion;
 				PRODUCT_NAME = DashboardCHPS;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;

@@ -39,7 +39,7 @@ L'app s'ouvre sur un tableau de bord vide. Pour la remplir, dans l'ordre conseil
 
 1. **Créer vos UE** — `⇧⌘N` (ou section *Matières* → bouton d'ajout) : code (ex. `CHPS-701`), intitulé, semestre (S7 à S10), enseignant, salle, crédits ECTS et pondérations CC / TP / CT.
 2. **Ajouter vos devoirs** — `⌘N` : titre, matière, type (TP, Projet, Examen, Rendu, Soutenance), échéance, priorité, lien de rendu (Moodle, Git) et consignes.
-3. **(Optionnel) Connecter vos sources** dans **Réglages** (`⌘,`) : Vault Obsidian, Google Calendar, emploi du temps ADE en `.ics`. Voir [Réglages et intégrations](#réglages-et-intégrations).
+3. **(Optionnel) Connecter vos sources** dans **Réglages** (`⌘,`) : Vault Obsidian, Moodle URCA, Google Calendar, emploi du temps ADE en `.ics`. Voir [Réglages et intégrations](#réglages-et-intégrations).
 
 ## Utilisation
 
@@ -68,6 +68,13 @@ Vue globale de tous vos **fichiers de cours** et de toutes vos **notes Obsidian*
 - **Fichiers** : liste en colonnes (catégorie, pages, taille, date d'ajout), filtre par catégorie (Cours, Sujet TP, Article, Schéma), tri par date, nom ou taille ; `↑` `↓` pour parcourir, `Espace` pour l'aperçu, `↵` ou double-clic pour ouvrir ; glissez des PDF sur la vue d'une UE pour les importer ;
 - **Notes** : notes liées à chaque UE (note index en tête), puis les autres notes du Vault ; recherche dans les titres, extraits et `#tags`, ouverture dans l'app ou dans Obsidian.
 
+### Moodle — `⌘6`
+Votre Moodle URCA ([cours.univ-reims.fr](https://cours.univ-reims.fr)) dans l'app, une fois connecté (voir [Moodle URCA](#moodle-urca)) :
+- **Échéances** des 14 derniers jours et 60 prochains (en retard, 7 prochains jours, plus tard), y compris les **devoirs non rendus sans date** dans Moodle ; une échéance à 00:00 est signalée « la veille au soir » ;
+- **Notifications** (annonces, forums, rappels) et **cours suivis** avec progression et note globale ;
+- **rattachement** de chaque cours Moodle à une UE (une UE probable est suggérée) : ses échéances deviennent des devoirs, et sa fiche affiche le **contenu du cours** (supports téléchargeables en un clic vers les fichiers de l'UE) et vos **notes détaillées** ;
+- **dépôt d'un devoir** depuis l'app : choix des fichiers, récapitulatif vérifié sur Moodle (rien n'est envoyé), confirmation, puis relecture de la page du devoir pour prouver que les fichiers sont en ligne.
+
 ### Palette de commandes — `⌘K`
 Recherche rapide pour sauter vers une matière, un devoir ou une section, ou lancer une action sans toucher la souris.
 
@@ -83,6 +90,7 @@ Recherche rapide pour sauter vers une matière, un devoir ou une section, ou lan
 | `⌘3` | Devoirs |
 | `⌘4` | Calendrier |
 | `⌘5` | Bibliothèque |
+| `⌘6` | Moodle (`⌘R` pour actualiser) |
 | `Espace` | Aperçu rapide du fichier sélectionné |
 | `⌘,` | Réglages |
 
@@ -95,6 +103,16 @@ Toutes les intégrations sont **facultatives** : l'app fonctionne entièrement h
 - L'accès est mémorisé entre deux lancements (autorisation macOS « security-scoped bookmark ») : pas besoin de le resélectionner.
 - Les notes sont indexées et **surveillées en temps réel** : une modification faite dans Obsidian apparaît immédiatement dans l'app, et inversement.
 - Vous pouvez choisir un dossier d'attachements : chaque UE y obtient son sous-dossier (ex. `Attachments/CHPS/CHPS-701`), et les fichiers importés dans l'app y sont rangés — un PDF déposé là depuis le Finder ou Obsidian apparaît aussi dans la fiche.
+
+### Moodle URCA
+**Réglages → Moodle URCA** (ou section **Moodle**, `⌘6`) : saisissez l'identifiant et le mot de passe de votre compte universitaire, puis **Se connecter**.
+- Les identifiants sont d'abord testés auprès du CAS, puis gardés dans le **Trousseau** macOS. Le mot de passe n'est envoyé qu'à `cas.univ-reims.fr`, et l'app ne contacte que `cours.univ-reims.fr` et `cas.univ-reims.fr`.
+- Si le CAS refuse les identifiants, l'app ne réessaie pas (pour ne pas bloquer le compte) : corrigez-les dans les Réglages. La double authentification n'est pas prise en charge.
+- **Import automatique** (activé par défaut) : les échéances des cours rattachés à une UE deviennent des devoirs, synchronisés avec Google Calendar selon vos préférences. Une date déplacée dans Moodle est mise à jour ; un devoir importé puis supprimé n'est pas recréé.
+- Les supports PDF et images rejoignent les fichiers de l'UE ; les autres formats sont enregistrés dans `Téléchargements/URCA/<CODE-UE>/`.
+- Les liens qui déclencheraient une action et les tentatives de test sont refusés ; la seule écriture possible est le dépôt d'un devoir, toujours après votre confirmation. Si le devoir exige une validation finale, faites-la dans le navigateur.
+
+Intégration native (Swift) inspirée du serveur MCP [urca-moodle-mcp](https://github.com/Lappom/urca-moodle-mcp). Projet indépendant, non affilié à l'URCA.
 
 ### Google Calendar
 Permet d'**importer** vos agendas et de **pousser automatiquement** chaque devoir daté comme événement (avec rappel).
@@ -119,9 +137,10 @@ Choisissez le **rappel par défaut** appliqué aux devoirs synchronisés (aucun,
 | UE, devoirs, tâches | Base SwiftData locale dans le conteneur sandbox de l'app (`~/Library/Containers/…`) |
 | Fichiers importés (sans vault) | `Application Support/…/Fichiers/<CODE-UE>/` dans le conteneur de l'app |
 | Fichiers importés (avec vault) | Dossier d'attachements de votre vault Obsidian |
-| Jeton Google | Trousseau macOS |
+| Jeton Google, identifiants URCA | Trousseau macOS |
+| Supports Moodle (hors PDF / images) | `~/Downloads/URCA/<CODE-UE>/` |
 
-Rien n'est envoyé ailleurs que vers Google Calendar (si vous l'avez connecté) et l'URL iCal que vous avez fournie.
+Rien n'est envoyé ailleurs que vers Google Calendar et le Moodle de l'URCA (si vous les avez connectés) et l'URL iCal que vous avez fournie.
 
 ## Compiler depuis les sources
 
@@ -146,7 +165,7 @@ ChpsCompanion/
 ├── App/          Point d'entrée, routeur, commandes de menu
 ├── Features/     Vues par section (Dashboard, Courses, Assignments, Calendar, Vault, Files, Settings…)
 ├── Models/       Modèles SwiftData (UE, devoirs, tâches, fichiers)
-├── Services/     Vault Obsidian, FSEvents, Google OAuth/Calendar, import iCal, bibliothèque de fichiers
+├── Services/     Vault Obsidian, FSEvents, Google OAuth/Calendar, import iCal, bibliothèque de fichiers, Moodle URCA (CAS)
 └── Theme/        Design tokens et composants partagés
 Config/           Entitlements (sandbox, accès fichiers, réseau)
 SPEC.md           Cahier des charges fonctionnel
