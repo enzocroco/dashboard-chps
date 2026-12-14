@@ -31,8 +31,11 @@ actor MoodleHTTP {
 
     private let session: URLSession
     private var cookies: [String: [String: String]] = [:]
+    /// Seuls ces hôtes reçoivent des requêtes (Moodle par défaut, Roundcube pour les mails).
+    private let allowedHosts: Set<String>
 
-    init() {
+    init(allowedHosts: Set<String> = MoodleEndpoint.allowedHosts) {
+        self.allowedHosts = allowedHosts
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
@@ -58,13 +61,15 @@ actor MoodleHTTP {
                  method: String = "GET",
                  body: Data? = nil,
                  contentType: String? = nil,
+                 headers: [String: String] = [:],
                  timeout: TimeInterval = 30) async throws -> MoodleResponse {
         var url = target
         var method = method
         var body = body
         var contentType = contentType
         for _ in 0...Self.maxRedirects {
-            let request = try makeRequest(url, method: method, body: body, contentType: contentType, timeout: timeout)
+            var request = try makeRequest(url, method: method, body: body, contentType: contentType, timeout: timeout)
+            for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw MoodleError.unexpected("Réponse réseau illisible.")
@@ -114,8 +119,10 @@ actor MoodleHTTP {
     }
 
     /// Envoi d'un corps déjà écrit sur disque (multipart des dépôts), sans redirection attendue.
-    func upload(_ target: URL, fromFile file: URL, contentType: String, timeout: TimeInterval) async throws -> MoodleResponse {
-        let request = try makeRequest(target, method: "POST", body: nil, contentType: contentType, timeout: timeout)
+    func upload(_ target: URL, fromFile file: URL, contentType: String, headers: [String: String] = [:],
+                timeout: TimeInterval) async throws -> MoodleResponse {
+        var request = try makeRequest(target, method: "POST", body: nil, contentType: contentType, timeout: timeout)
+        for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         let (data, response) = try await session.upload(for: request, fromFile: file)
         guard let http = response as? HTTPURLResponse else {
             throw MoodleError.unexpected("Réponse réseau illisible.")
@@ -129,7 +136,7 @@ actor MoodleHTTP {
 
     private func makeRequest(_ url: URL, method: String, body: Data?, contentType: String?,
                              timeout: TimeInterval) throws -> URLRequest {
-        guard url.scheme == "https", let host = url.host, MoodleEndpoint.allowedHosts.contains(host) else {
+        guard url.scheme == "https", let host = url.host, allowedHosts.contains(host) else {
             throw MoodleError.external(url.absoluteString)
         }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)

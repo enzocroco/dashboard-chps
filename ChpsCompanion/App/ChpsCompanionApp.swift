@@ -8,9 +8,14 @@ struct ChpsCompanionApp: App {
     @State private var vault: VaultService
     @State private var files: FileLibrary
     @State private var moodle: MoodleService
+    @State private var mail = MailService()
+    @State private var grades = GradesService()
     private let container: ModelContainer
 
     init() {
+        #if DEBUG
+        MailSelfTest.runIfRequested()
+        #endif
         // Conteneur unique pour tout le processus : si SwiftUI recrée la structure `App`, on ne doit
         // jamais ouvrir une seconde base (en démo, ce serait une base en mémoire vide pour les vues).
         let container = ChpsCompanionApp.sharedContainer
@@ -49,6 +54,8 @@ struct ChpsCompanionApp: App {
                 .environment(vault)
                 .environment(files)
                 .environment(moodle)
+                .environment(mail)
+                .environment(grades)
                 .environment(\.locale, DS.locale)
                 .tint(DS.Palette.accent)
                 .frame(minWidth: 1120, minHeight: 720)

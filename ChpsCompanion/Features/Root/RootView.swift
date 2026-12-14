@@ -8,6 +8,8 @@ struct RootView: View {
     @Environment(VaultService.self) private var vault
     @Environment(FileLibrary.self) private var files
     @Environment(MoodleService.self) private var moodle
+    @Environment(MailService.self) private var mail
+    @Environment(GradesService.self) private var grades
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Course.code) private var courses: [Course]
     @State private var palette = CommandPalettePanelController()
@@ -50,6 +52,9 @@ struct RootView: View {
         }
         .task { await sync.runPeriodically() }
         .task { await moodle.runPeriodically() }
+        .task { await mail.runPeriodically() }
+        .task { await grades.runPeriodically() }
+        .task(id: moodle.username) { await mail.syncCredentials() }
         .task {
             await vault.restore()
             await files.reconcile()
@@ -95,6 +100,10 @@ struct RootView: View {
             LibraryView()
         case .moodle:
             MoodleView()
+        case .mail:
+            MailView()
+        case .grades:
+            GradesView()
         }
     }
 }

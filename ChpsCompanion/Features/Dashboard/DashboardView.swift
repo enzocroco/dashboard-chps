@@ -30,6 +30,15 @@ struct DashboardView: View {
                     .frame(height: 232)
 
                     HStack(alignment: .top, spacing: DS.Space.md) {
+                        MailInboxCard()
+                            .frame(maxWidth: .infinity)
+                            .layoutPriority(1)
+                        MoodleActivityCard(now: context.date)
+                            .frame(width: 416)
+                    }
+                    .frame(height: 272)
+
+                    HStack(alignment: .top, spacing: DS.Space.md) {
                         WorkloadCard(weeks: snapshot.workload)
                             .frame(width: 344)
                         TodayCard(todos: snapshot.todayTodos)
@@ -270,7 +279,16 @@ private struct WeekProgressCard: View {
 // MARK: - Métriques clé → valeur
 
 private struct KeyMetricsCard: View {
+    @Environment(GradesService.self) private var grades
+    @Environment(AppRouter.self) private var router
     let snapshot: DashboardSnapshot
+
+    /// Moyenne THoR du semestre affiché, dès qu'au moins une note y est saisie.
+    private var thorAverage: Double? {
+        guard let semester = grades.snapshot?.semesters.first(where: { $0.semesterCode == router.semester }),
+              semester.units.contains(where: { $0.gradedCount > 0 }) else { return nil }
+        return semester.total?.grade
+    }
 
     var body: some View {
         DashboardCard(title: "Semestre") {
@@ -283,8 +301,12 @@ private struct KeyMetricsCard: View {
                 row("Rendus sous 7 jours", value: "\(snapshot.assignmentsWithin7Days)",
                     highlight: snapshot.assignmentsWithin7Days > 2)
                 Divider().overlay(DS.Palette.hairline)
-                row("Moyenne provisoire",
-                    value: snapshot.provisionalAverage.map { "\(GradeText.format($0)) / 20" } ?? "—")
+                if let thorAverage {
+                    row("Moyenne THoR", value: "\(GradeText.format(thorAverage)) / 20", highlight: thorAverage < 10)
+                } else {
+                    row("Moyenne provisoire",
+                        value: snapshot.provisionalAverage.map { "\(GradeText.format($0)) / 20" } ?? "—")
+                }
             }
         }
     }
@@ -360,6 +382,237 @@ private struct TodayCard: View {
     }
 
     private var overdueCount: Int { todos.filter(\.isOverdue).count }
+}
+
+// MARK: - Mails URCA
+
+/// Derniers messages non lus de la boîte de réception ; un clic ouvre le message dans la section Mails.
+private struct MailInboxCard: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(MailService.self) private var mail
+
+    private var unreadMessages: [MailSummary] { mail.recentInbox.filter { !$0.isSeen } }
+
+    var body: some View {
+        DashboardCard(title: "Boîte de réception", subtitle: subtitle) {
+            HStack(spacing: DS.Space.xs) {
+                if mail.isConnected {
+                    CountBadge(count: mail.inboxUnread, emphasized: mail.inboxUnread > 0)
+                }
+                Button {
+                    router.go(.mail)
+                } label: {
+                    Image(systemName: "arrow.up.right")
+                }
+                .buttonStyle(IconButtonStyle(diameter: 24))
+                .help("Ouvrir les mails (⌘7)")
+            }
+        } content: {
+            switch mail.status {
+            case .connected:
+                if unreadMessages.isEmpty {
+                    emptyState(title: mail.lastCheck == nil ? "Relève en cours…" : "Tout est lu",
+                               detail: mail.lastCheck == nil ? "Les derniers messages arrivent." : "Aucun message non lu parmi les plus récents.")
+                } else {
+                    VStack(spacing: DS.Space.xxs) {
+                        ForEach(unreadMessages.prefix(4)) { summary in
+                            DashboardMailRow(summary: summary) {
+                                mail.reveal(summary)
+                                router.go(.mail)
+                            }
+                        }
+                        if unreadMessages.count > 4 {
+                            Text("+ \(unreadMessages.count - 4) autres non lus récents")
+                                .font(DS.Typography.caption)
+                                .monospacedDigit()
+                                .foregroundStyle(DS.Palette.inkTertiary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, DS.Space.sm)
+                        }
+                    }
+                    .motion(DS.Motion.panel, value: unreadMessages.map(\.id))
+                }
+            case .connecting:
+                emptyState(title: "Connexion au webmail…", detail: "roundcube.univ-reims.fr")
+            case .failed(let message):
+                emptyState(title: "Webmail indisponible", detail: message)
+            case .disconnected:
+                VStack(alignment: .leading, spacing: DS.Space.sm) {
+                    Spacer(minLength: 0)
+                    Text("Messagerie URCA non connectée")
+                        .font(DS.Typography.bodyEmphasis)
+                        .foregroundStyle(DS.Palette.ink)
+                    Text("Connecte ton compte URCA pour voir ici tes nouveaux mails.")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(DS.Palette.inkSecondary)
+                    Button("Se connecter") { router.go(.mail) }
+                        .buttonStyle(.tactile(.secondary, size: .small))
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private var subtitle: String? {
+        guard mail.isConnected, let check = mail.lastCheck else { return nil }
+        return "Relevé à \(TimeText.time(check))"
+    }
+
+    private func emptyState(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.xxs) {
+            Spacer(minLength: 0)
+            Text(title)
+                .font(DS.Typography.bodyEmphasis)
+                .foregroundStyle(DS.Palette.ink)
+            Text(detail)
+                .font(DS.Typography.body)
+                .foregroundStyle(DS.Palette.inkSecondary)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct DashboardMailRow: View {
+    let summary: MailSummary
+    let action: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: DS.Space.sm) {
+                Circle()
+                    .fill(DS.Palette.accent)
+                    .frame(width: 8, height: 8)
+                    .frame(width: 18)
+                Text(summary.peopleText)
+                    .font(DS.Typography.bodyEmphasis)
+                    .foregroundStyle(DS.Palette.ink)
+                    .lineLimit(1)
+                    .frame(width: 168, alignment: .leading)
+                Text(summary.subject.isEmpty ? "(sans objet)" : summary.subject)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(DS.Palette.inkSecondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if summary.hasAttachment {
+                    Image(systemName: "paperclip")
+                        .font(.system(size: 11))
+                        .foregroundStyle(DS.Palette.inkTertiary)
+                }
+                Text(summary.dateText)
+                    .font(DS.Typography.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(DS.Palette.inkTertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .padding(.horizontal, DS.Space.sm)
+            .frame(height: 40)
+            .hoverRow(isHovered: $isHovered)
+        }
+        .buttonStyle(.plain)
+        .help("Lire ce message")
+    }
+}
+
+// MARK: - Moodle
+
+/// Échéances Moodle des 7 prochains jours et notifications non lues.
+private struct MoodleActivityCard: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(MoodleService.self) private var moodle
+    let now: Date
+
+    var body: some View {
+        let week = now.addingTimeInterval(7 * 86_400)
+        let soon = moodle.deadlines.filter { $0.dueDate >= now && $0.dueDate < week }.sorted { $0.dueDate < $1.dueDate }
+        let overdue = moodle.deadlines.filter { $0.dueDate < now && $0.isAssignment }
+        let unread = moodle.notifications.filter { !$0.isRead }.sorted { $0.date > $1.date }
+
+        DashboardCard(title: "Moodle", subtitle: moodle.isConnected ? "Échéances à 7 jours · notifications" : nil) {
+            Button {
+                router.go(.moodle)
+            } label: {
+                Image(systemName: "arrow.up.right")
+            }
+            .buttonStyle(IconButtonStyle(diameter: 24))
+            .help("Ouvrir Moodle (⌘6)")
+        } content: {
+            if moodle.isConnected {
+                VStack(alignment: .leading, spacing: DS.Space.md) {
+                    HStack(spacing: DS.Space.lg) {
+                        metric(soon.count, label: soon.count > 1 ? "échéances" : "échéance", highlight: false)
+                        metric(overdue.count, label: "en retard", highlight: !overdue.isEmpty)
+                        metric(unread.count, label: unread.count > 1 ? "notifications" : "notification", highlight: false)
+                    }
+                    VStack(spacing: 0) {
+                        ForEach(soon.prefix(3)) { deadline in
+                            line(symbol: "clock", title: deadline.name, detail: DateText.relativeDay(deadline.dueDate),
+                                 urgent: deadline.dueDate.timeIntervalSince(now) < 48 * 3600)
+                        }
+                        if soon.isEmpty {
+                            ForEach(unread.prefix(3)) { notification in
+                                line(symbol: "bell", title: notification.subject, detail: DateText.relativeDay(notification.date), urgent: false)
+                            }
+                        }
+                        if soon.isEmpty && unread.isEmpty {
+                            Text(moodle.lastRefresh == nil ? "Actualisation en cours…" : "Rien de prévu sur Moodle cette semaine.")
+                                .font(DS.Typography.body)
+                                .foregroundStyle(DS.Palette.inkTertiary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: DS.Space.sm) {
+                    Spacer(minLength: 0)
+                    Text("Moodle non connecté")
+                        .font(DS.Typography.bodyEmphasis)
+                        .foregroundStyle(DS.Palette.ink)
+                    Text("Les échéances deviennent des devoirs, les notifications s'affichent ici.")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(DS.Palette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button("Se connecter") { router.go(.moodle) }
+                        .buttonStyle(.tactile(.secondary, size: .small))
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    private func metric(_ value: Int, label: String, highlight: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value, format: .number)
+                .font(DS.Typography.metricSmall)
+                .foregroundStyle(highlight ? DS.Palette.accent : DS.Palette.ink)
+                .contentTransition(.numericText())
+            Text(label)
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Palette.inkTertiary)
+        }
+    }
+
+    private func line(symbol: String, title: String, detail: String, urgent: Bool) -> some View {
+        HStack(spacing: DS.Space.xs) {
+            Image(systemName: symbol)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(urgent ? DS.Palette.accent : DS.Palette.inkTertiary)
+                .frame(width: 18)
+            Text(title)
+                .font(DS.Typography.body)
+                .foregroundStyle(DS.Palette.ink)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(detail)
+                .font(DS.Typography.caption)
+                .monospacedDigit()
+                .foregroundStyle(urgent ? DS.Palette.accent : DS.Palette.inkTertiary)
+                .fixedSize()
+        }
+        .frame(height: 32)
+    }
 }
 
 // MARK: - Progression par UE

@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Sendable {
-    case dashboard, courses, assignments, calendar, library, moodle
+    case dashboard, courses, assignments, calendar, library, moodle, mail, grades
 
     var id: String { rawValue }
 
@@ -15,6 +15,8 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .calendar: "Calendrier"
         case .library: "Bibliothèque"
         case .moodle: "Moodle"
+        case .mail: "Mails"
+        case .grades: "Notes"
         }
     }
 
@@ -26,6 +28,8 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .calendar: "calendar"
         case .library: "folder"
         case .moodle: "graduationcap"
+        case .mail: "envelope"
+        case .grades: "list.number"
         }
     }
 
@@ -37,6 +41,8 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .calendar: "4"
         case .library: "5"
         case .moodle: "6"
+        case .mail: "7"
+        case .grades: "8"
         }
     }
 
@@ -48,6 +54,8 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .calendar: "⌘4"
         case .library: "⌘5"
         case .moodle: "⌘6"
+        case .mail: "⌘7"
+        case .grades: "⌘8"
         }
     }
 }
