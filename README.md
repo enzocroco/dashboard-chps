@@ -1,16 +1,24 @@
 # Dashboard CHPS
 
-Application **macOS native** pour organiser une année de **Master CHPS** (Calcul Haute Performance et Simulation — URCA Reims) : matières, devoirs, emploi du temps, notes Obsidian et fichiers de cours, réunis dans une seule fenêtre.
+Application pour **macOS, Windows et Linux** qui aide à organiser une année de **Master CHPS** (Calcul Haute Performance et Simulation — URCA Reims) : matières, devoirs, emploi du temps, notes Obsidian et fichiers de cours, réunis dans une seule fenêtre.
 
 L'application démarre **vide** : aucune donnée de démonstration, tout ce qui s'y trouve est ce que vous y ajoutez. Tout est stocké **localement** sur votre ordinateur. Le thème **clair ou sombre suit celui du système**.
 
-> **Windows et Linux :** une version multiplateforme aux fonctions identiques se trouve dans [`desktop/`](desktop/README.md) (installateurs `.exe`, `.msi`, `.deb`, `.rpm`, `.AppImage`).
+| Système | Version | Téléchargement |
+|---|---|---|
+| macOS 14+ | app native (Swift) | `DashboardCHPS-macOS.zip` |
+| Windows 10 / 11 | app Tauri, mêmes fonctions | `Dashboard.CHPS_x.y.z_x64-setup.exe` |
+| Linux (x86_64) | app Tauri, mêmes fonctions | `.deb`, `.rpm` ou `.AppImage` |
+
+Tous les fichiers se trouvent sur la page [**Releases**](../../releases).
 
 ---
 
 ## Sommaire
 
 - [Installation](#installation)
+  - [macOS](#macos) · [Windows](#windows) · [Linux](#linux)
+  - [Mettre à jour](#mettre-à-jour) · [Désinstaller](#désinstaller) · [Problèmes fréquents](#problèmes-fréquents)
 - [Premier lancement](#premier-lancement)
 - [Utilisation](#utilisation)
 - [Raccourcis clavier](#raccourcis-clavier)
@@ -22,22 +30,93 @@ L'application démarre **vide** : aucune donnée de démonstration, tout ce qui 
 
 ## Installation
 
-**Prérequis :** macOS 14 Sonoma ou plus récent (Apple Silicon ou Intel). Pour Windows et Linux, voir [`desktop/README.md`](desktop/README.md#installation).
+Sur la page [**Releases**](../../releases), ouvrez la version la plus récente, dépliez **Assets** et téléchargez le fichier de votre système. Le numéro de version (`x.y.z`, par ex. `0.3.0`) change à chaque mise à jour.
 
-1. Téléchargez `DashboardCHPS-macOS.zip` depuis la page [Releases](../../releases/latest).
-2. Décompressez l'archive et glissez **DashboardCHPS.app** dans le dossier **Applications**.
-3. L'application n'est pas notariée par Apple. Au premier lancement :
-   - faites **clic droit → Ouvrir** sur l'app, puis confirmez **Ouvrir** ;
-   - ou, si macOS bloque quand même : **Réglages Système → Confidentialité et sécurité → « Ouvrir quand même »**.
+> Les applications ne sont **pas signées** (projet étudiant, sans certificat payant). Au premier lancement, votre système affiche donc un avertissement. Les étapes ci-dessous expliquent comment l'accepter. Ça n'arrive qu'une fois.
 
-   En dernier recours, depuis le Terminal :
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/DashboardCHPS.app
-   ```
+### macOS
+
+**Prérequis :** macOS 14 Sonoma ou plus récent (Apple Silicon ou Intel).
+
+1. Téléchargez **`DashboardCHPS-macOS.zip`**.
+2. Double-cliquez sur l'archive, puis glissez **DashboardCHPS.app** dans le dossier **Applications**.
+3. Ouvrez **Applications**, faites **clic droit → Ouvrir** sur l'app, puis confirmez **Ouvrir**.
+4. Si macOS refuse encore (« impossible de vérifier le développeur ») : **Réglages Système → Confidentialité et sécurité**, descendez jusqu'au message concernant DashboardCHPS et cliquez **Ouvrir quand même**.
+
+En dernier recours, depuis le Terminal :
+```bash
+xattr -dr com.apple.quarantine /Applications/DashboardCHPS.app
+```
+
+### Windows
+
+**Prérequis :** Windows 10 ou 11, 64 bits.
+
+1. Téléchargez **`Dashboard.CHPS_x.y.z_x64-setup.exe`** (recommandé).
+   L'installateur **`.msi`** est une alternative destinée aux postes gérés ou aux déploiements en masse.
+2. Lancez le fichier. Si **« Windows a protégé votre ordinateur »** (SmartScreen) s'affiche : cliquez **Informations complémentaires**, puis **Exécuter quand même**.
+3. Suivez l'installateur (aucun droit administrateur n'est nécessaire avec le `.exe`). L'app apparaît dans le menu **Démarrer** sous *Dashboard CHPS*.
+
+Le moteur d'affichage **WebView2** est déjà présent sur Windows 10/11 à jour. S'il manque, l'installateur le télécharge automatiquement (connexion Internet requise).
+
+### Linux
+
+**Prérequis :** distribution 64 bits (x86_64) récente : Ubuntu 22.04+, Debian 12+, Fedora 38+, Linux Mint 21+, openSUSE Tumbleweed…
+
+Choisissez **un seul** des trois formats :
+
+| Votre distribution | Fichier | Installation |
+|---|---|---|
+| Ubuntu, Debian, Mint, Pop!_OS, elementary | `Dashboard.CHPS_x.y.z_amd64.deb` | `sudo apt install ./Dashboard.CHPS_*_amd64.deb` |
+| Fedora, openSUSE, RHEL, Rocky | `Dashboard.CHPS-x.y.z-1.x86_64.rpm` | `sudo dnf install ./Dashboard.CHPS-*.x86_64.rpm` (openSUSE : `sudo zypper install ./…rpm`) |
+| Toute autre distribution (Arch, Manjaro…), ou sans droits administrateur | `Dashboard.CHPS_x.y.z_amd64.AppImage` | voir ci-dessous |
+
+Lancez les commandes depuis le dossier où se trouve le fichier (en général `cd ~/Téléchargements`). Les paquets `.deb` et `.rpm` installent automatiquement les dépendances et ajoutent **Dashboard CHPS** au menu des applications.
+
+**AppImage** (aucune installation) :
+```bash
+chmod +x Dashboard.CHPS_*_amd64.AppImage
+./Dashboard.CHPS_*_amd64.AppImage
+```
+Sur Ubuntu 22.04 et plus récent, l'AppImage a besoin de FUSE 2 : `sudo apt install libfuse2` (Ubuntu 24.04+ : `sudo apt install libfuse2t64`).
+
+**Trousseau obligatoire pour Moodle et Google :** les identifiants sont rangés dans le trousseau du système (Secret Service). Il est déjà actif sur GNOME, Cinnamon, KDE et la plupart des bureaux. Sur un bureau minimal (i3, Sway…), installez et démarrez `gnome-keyring` ou `kwalletmanager`, sinon la connexion à Moodle et à Google échouera avec un message « Trousseau indisponible ».
+
+### Mettre à jour
+
+L'app ne se met pas à jour toute seule. Téléchargez la nouvelle version sur la page Releases et installez-la **par-dessus** l'ancienne : vos UE, devoirs, réglages et fichiers sont conservés.
+- **macOS :** remplacez `DashboardCHPS.app` dans Applications.
+- **Windows :** relancez le nouvel installateur.
+- **Linux :** même commande `apt install` / `dnf install` qu'à l'installation, ou remplacez le fichier `.AppImage`.
+
+### Désinstaller
+
+| Système | Méthode |
+|---|---|
+| macOS | Glissez `DashboardCHPS.app` dans la Corbeille |
+| Windows | **Paramètres → Applications → Applications installées → Dashboard CHPS → Désinstaller** |
+| Debian / Ubuntu | `sudo apt remove dashboard-chps` |
+| Fedora / openSUSE | `sudo dnf remove dashboard-chps` (ou `sudo zypper remove dashboard-chps`) |
+| AppImage | Supprimez le fichier |
+
+La désinstallation **garde vos données** (voir [Où sont stockées mes données ?](#où-sont-stockées-mes-données-)). Supprimez ce dossier pour repartir de zéro.
+
+### Problèmes fréquents
+
+| Symptôme | Solution |
+|---|---|
+| macOS : « L'app est endommagée » ou « développeur non vérifié » | Commande `xattr` ci-dessus, ou *Ouvrir quand même* dans Confidentialité et sécurité |
+| Windows : SmartScreen bloque l'installateur | *Informations complémentaires → Exécuter quand même* |
+| Windows : fenêtre blanche au lancement | Installez [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) (programme d'amorçage « Evergreen ») |
+| Linux : l'AppImage ne démarre pas (`libfuse.so.2`) | `sudo apt install libfuse2` (ou `libfuse2t64` sur Ubuntu 24.04+) |
+| Linux : « Trousseau indisponible » à la connexion Moodle / Google | Installez et démarrez `gnome-keyring` ou KWallet, puis reconnectez-vous |
+| Linux : fenêtre vide ou clignotante (pilote graphique) | Lancez avec `WEBKIT_DISABLE_DMABUF_RENDERER=1 dashboard-chps` |
+| Moodle : identifiants refusés | Vérifiez-les sur [cours.univ-reims.fr](https://cours.univ-reims.fr) ; l'app ne réessaie pas pour ne pas bloquer votre compte |
+| Autre problème (Windows / Linux) | Joignez le fichier `app.log` du dossier de données à votre signalement dans [Issues](../../issues) |
 
 ## Premier lancement
 
-L'app s'ouvre sur un tableau de bord vide. Pour la remplir, dans l'ordre conseillé :
+L'app s'ouvre sur un tableau de bord vide. Pour la remplir, dans l'ordre conseillé (sur Windows et Linux, remplacez `⌘` par `Ctrl` et `⇧` par `Maj`) :
 
 1. **Créer vos UE** — `⇧⌘N` (ou section *Matières* → bouton d'ajout) : code (ex. `CHPS-701`), intitulé, semestre (S7 à S10), enseignant, salle, crédits ECTS et pondérations CC / TP / CT.
 2. **Ajouter vos devoirs** — `⌘N` : titre, matière, type (TP, Projet, Examen, Rendu, Soutenance), échéance, priorité, lien de rendu (Moodle, Git) et consignes.
@@ -45,7 +124,7 @@ L'app s'ouvre sur un tableau de bord vide. Pour la remplir, dans l'ordre conseil
 
 ## Utilisation
 
-L'app est organisée en cinq sections, accessibles par la barre latérale ou `⌘1` à `⌘5`.
+L'app est organisée en six sections, accessibles par la barre latérale ou `⌘1` à `⌘6` (`Ctrl+1` à `Ctrl+6` sur Windows et Linux).
 
 ### Tableau de bord — `⌘1`
 Vue d'ensemble : prochain cours, prochains rendus classés par urgence, progression par UE et charge de travail à venir.
@@ -82,19 +161,17 @@ Recherche rapide pour sauter vers une matière, un devoir ou une section, ou lan
 
 ## Raccourcis clavier
 
-| Raccourci | Action |
-|---|---|
-| `⌘N` | Nouveau devoir |
-| `⇧⌘N` | Nouvelle UE |
-| `⌘K` | Palette de commandes |
-| `⌘1` | Tableau de bord |
-| `⌘2` | Matières |
-| `⌘3` | Devoirs |
-| `⌘4` | Calendrier |
-| `⌘5` | Bibliothèque |
-| `⌘6` | Moodle (`⌘R` pour actualiser) |
-| `Espace` | Aperçu rapide du fichier sélectionné |
-| `⌘,` | Réglages |
+| macOS | Windows / Linux | Action |
+|---|---|---|
+| `⌘N` | `Ctrl+N` | Nouveau devoir |
+| `⇧⌘N` | `Ctrl+Maj+N` | Nouvelle UE |
+| `⌘K` | `Ctrl+K` | Palette de commandes |
+| `⌘1` … `⌘6` | `Ctrl+1` … `Ctrl+6` | Tableau de bord, Matières, Devoirs, Calendrier, Bibliothèque, Moodle |
+| `⌘R` | `Ctrl+R` | Actualiser Moodle (section Moodle) |
+| `⌘[` | `Ctrl+[` | Retour à la liste des matières |
+| `⌘←` / `⌘→` / `⌘T` | `Ctrl+←` / `Ctrl+→` / `Ctrl+T` | Calendrier : période précédente / suivante / aujourd'hui |
+| `Espace` | `Espace` | Aperçu rapide du fichier sélectionné |
+| `⌘,` | `Ctrl+,` | Réglages |
 
 ## Réglages et intégrations
 
@@ -102,29 +179,31 @@ Toutes les intégrations sont **facultatives** : l'app fonctionne entièrement h
 
 ### Vault Obsidian
 **Réglages → Vault Obsidian → Choisir le Vault…**, puis sélectionnez la racine de votre vault.
-- L'accès est mémorisé entre deux lancements (autorisation macOS « security-scoped bookmark ») : pas besoin de le resélectionner.
+- L'accès est mémorisé entre deux lancements : pas besoin de le resélectionner.
 - Les notes sont indexées et **surveillées en temps réel** : une modification faite dans Obsidian apparaît immédiatement dans l'app, et inversement.
 - Vous pouvez choisir un dossier d'attachements : chaque UE y obtient son sous-dossier (ex. `Attachments/CHPS/CHPS-701`), et les fichiers importés dans l'app y sont rangés — un PDF déposé là depuis le Finder ou Obsidian apparaît aussi dans la fiche.
 
 ### Moodle URCA
 **Réglages → Moodle URCA** (ou section **Moodle**, `⌘6`) : saisissez l'identifiant et le mot de passe de votre compte universitaire, puis **Se connecter**.
-- Les identifiants sont d'abord testés auprès du CAS, puis gardés dans le **Trousseau** macOS. Le mot de passe n'est envoyé qu'à `cas.univ-reims.fr`, et l'app ne contacte que `cours.univ-reims.fr` et `cas.univ-reims.fr`.
+- Les identifiants sont d'abord testés auprès du CAS, puis gardés dans le trousseau du système (Trousseau macOS, Gestionnaire d'identification Windows, GNOME Keyring / KWallet sous Linux). Le mot de passe n'est envoyé qu'à `cas.univ-reims.fr`, et l'app ne contacte que `cours.univ-reims.fr` et `cas.univ-reims.fr`.
 - Si le CAS refuse les identifiants, l'app ne réessaie pas (pour ne pas bloquer le compte) : corrigez-les dans les Réglages. La double authentification n'est pas prise en charge.
 - **Import automatique** (activé par défaut) : les échéances des cours rattachés à une UE deviennent des devoirs, synchronisés avec Google Calendar selon vos préférences. Une date déplacée dans Moodle est mise à jour ; un devoir importé puis supprimé n'est pas recréé.
 - Les supports PDF et images rejoignent les fichiers de l'UE ; les autres formats sont enregistrés dans `Téléchargements/URCA/<CODE-UE>/`.
 - Les liens qui déclencheraient une action et les tentatives de test sont refusés ; la seule écriture possible est le dépôt d'un devoir, toujours après votre confirmation. Si le devoir exige une validation finale, faites-la dans le navigateur.
 
-Intégration native (Swift) inspirée du serveur MCP [urca-moodle-mcp](https://github.com/Lappom/urca-moodle-mcp). Projet indépendant, non affilié à l'URCA.
+Intégration native (Swift sur macOS, Rust sur Windows et Linux) inspirée du serveur MCP [urca-moodle-mcp](https://github.com/Lappom/urca-moodle-mcp). Projet indépendant, non affilié à l'URCA.
 
 ### Google Calendar
 Permet d'**importer** vos agendas et de **pousser automatiquement** chaque devoir daté comme événement (avec rappel).
 
 1. Dans la [Google Cloud Console](https://console.cloud.google.com/), créez un projet et activez l'**API Google Calendar**.
-2. *Identifiants → Créer un ID client OAuth* de type **iOS** (aucun secret client n'est nécessaire, l'app utilise PKCE).
-3. Collez l'ID client (`…apps.googleusercontent.com`) dans **Réglages → Google Calendar**, puis **Se connecter à Google**.
+2. *Identifiants → Créer un ID client OAuth* :
+   - **macOS** : type **iOS** (aucun secret client n'est nécessaire, l'app utilise PKCE) ;
+   - **Windows / Linux** : type **Application de bureau** ; notez l'ID client **et** le code secret.
+3. Collez l'ID client (`…apps.googleusercontent.com`), et sur Windows / Linux le code secret, dans **Réglages → Calendrier**, puis **Se connecter à Google**. La connexion s'ouvre dans votre navigateur.
 4. Choisissez le calendrier cible pour les devoirs, ou cliquez **Créer « Master CHPS »** pour un calendrier dédié.
 
-Les échéances créées par l'app ne sont pas réimportées (pas de doublon). Le jeton est conservé dans le **Trousseau** macOS.
+Les échéances créées par l'app ne sont pas réimportées (pas de doublon). Le jeton est conservé dans le trousseau du système.
 
 ### Emploi du temps ADE (iCal)
 Dans ADE : *Export → Exporter l'agenda* et copiez le lien `.ics`, puis collez-le dans **Réglages → Emploi du temps ADE (iCal)**. Les cours sont rattachés aux UE par code, intitulé ou mots-clés (définis dans la fiche UE). Les cours apparaissent dans le calendrier et sur le tableau de bord.
@@ -134,17 +213,22 @@ Choisissez le **rappel par défaut** appliqué aux devoirs synchronisés (aucun,
 
 ## Où sont stockées mes données ?
 
-| Donnée | Emplacement |
-|---|---|
-| UE, devoirs, tâches | Base SwiftData locale dans le conteneur sandbox de l'app (`~/Library/Containers/…`) |
-| Fichiers importés (sans vault) | `Application Support/…/Fichiers/<CODE-UE>/` dans le conteneur de l'app |
-| Fichiers importés (avec vault) | Dossier d'attachements de votre vault Obsidian |
-| Jeton Google, identifiants URCA | Trousseau macOS |
-| Supports Moodle (hors PDF / images) | `~/Downloads/URCA/<CODE-UE>/` |
+| Donnée | macOS | Windows | Linux |
+|---|---|---|---|
+| UE, devoirs, tâches, réglages | Base SwiftData dans le conteneur de l'app (`~/Library/Containers/…`) | `%APPDATA%\fr.urca.chps.dashboard\data.json` | `~/.local/share/fr.urca.chps.dashboard/data.json` |
+| Fichiers importés (sans Vault) | `Application Support/…/Fichiers/<CODE-UE>/` dans le conteneur | `%APPDATA%\fr.urca.chps.dashboard\Fichiers\<CODE-UE>\` | `~/.local/share/fr.urca.chps.dashboard/Fichiers/<CODE-UE>/` |
+| Fichiers importés (avec Vault) | Dossier d'attachements du Vault | idem | idem |
+| Jeton Google, identifiants URCA | Trousseau macOS | Gestionnaire d'identification | GNOME Keyring / KWallet |
+| Supports Moodle (hors PDF / images) | `~/Downloads/URCA/<CODE-UE>/` | `Téléchargements\URCA\<CODE-UE>\` | `~/Téléchargements/URCA/<CODE-UE>/` |
+| Journal d'erreurs | — | `%APPDATA%\fr.urca.chps.dashboard\app.log` | `~/.local/share/fr.urca.chps.dashboard/app.log` |
+
+Astuce Windows : tapez `%APPDATA%\fr.urca.chps.dashboard` dans la barre d'adresse de l'Explorateur pour ouvrir le dossier.
 
 Rien n'est envoyé ailleurs que vers Google Calendar et le Moodle de l'URCA (si vous les avez connectés) et l'URL iCal que vous avez fournie.
 
 ## Compiler depuis les sources
+
+La version Windows / Linux se compile depuis [`desktop/`](desktop/README.md#développement) (Node 22 + Rust). Ci-dessous, l'app macOS native.
 
 Prérequis : **Xcode 16 ou plus récent** (Swift 6).
 

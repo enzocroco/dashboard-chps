@@ -6,17 +6,18 @@ Construite avec [Tauri 2](https://tauri.app) : interface SvelteKit (Svelte 5, Ty
 
 ## Installation
 
-Téléchargez l'installateur depuis la page [Releases](../../../releases) :
+Le guide pas à pas (Windows, Debian/Ubuntu, Fedora, AppImage, mises à jour, désinstallation, problèmes fréquents) se trouve dans le [README principal](../README.md#installation).
 
-| Système | Fichier |
-|---|---|
-| Windows 10 / 11 | `Dashboard CHPS_x.y.z_x64-setup.exe` (ou `.msi`) |
-| Debian, Ubuntu, Mint | `dashboard-chps_x.y.z_amd64.deb` → `sudo apt install ./dashboard-chps_*.deb` |
-| Fedora, openSUSE | `dashboard-chps-x.y.z-1.x86_64.rpm` → `sudo dnf install ./dashboard-chps-*.rpm` |
-| Autres distributions | `dashboard-chps_x.y.z_amd64.AppImage` → `chmod +x` puis lancer |
+En bref, sur la page [Releases](../../../releases) :
 
-- **Windows** : l'installateur n'est pas signé ; SmartScreen peut afficher « Windows a protégé votre ordinateur » → *Informations complémentaires* → *Exécuter quand même*. WebView2 est installé automatiquement s'il manque.
-- **Linux** : les identifiants Moodle et le jeton Google vont dans le trousseau via Secret Service. Il faut donc **GNOME Keyring** (GNOME, Cinnamon, Xfce…) ou **KWallet** (KDE) actif.
+| Système | Fichier | Installation |
+|---|---|---|
+| Windows 10 / 11 | `Dashboard.CHPS_x.y.z_x64-setup.exe` (ou `.msi`) | double-clic ; SmartScreen → *Informations complémentaires* → *Exécuter quand même* |
+| Debian, Ubuntu, Mint | `Dashboard.CHPS_x.y.z_amd64.deb` | `sudo apt install ./Dashboard.CHPS_*_amd64.deb` |
+| Fedora, openSUSE | `Dashboard.CHPS-x.y.z-1.x86_64.rpm` | `sudo dnf install ./Dashboard.CHPS-*.x86_64.rpm` |
+| Autres distributions | `Dashboard.CHPS_x.y.z_amd64.AppImage` | `chmod +x` puis lancer (nécessite `libfuse2`) |
+
+Sous Linux, Moodle et Google ont besoin d'un trousseau actif (GNOME Keyring ou KWallet).
 
 ## Raccourcis
 
