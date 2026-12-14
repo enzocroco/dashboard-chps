@@ -50,7 +50,6 @@ struct ChpsCompanionApp: App {
                 .environment(files)
                 .environment(moodle)
                 .environment(\.locale, DS.locale)
-                .preferredColorScheme(.light)
                 .tint(DS.Palette.accent)
                 .frame(minWidth: 1120, minHeight: 720)
         }
@@ -68,7 +67,6 @@ struct ChpsCompanionApp: App {
                 .environment(files)
                 .environment(moodle)
                 .environment(\.locale, DS.locale)
-                .preferredColorScheme(.light)
                 .tint(DS.Palette.accent)
         }
         .modelContainer(container)
