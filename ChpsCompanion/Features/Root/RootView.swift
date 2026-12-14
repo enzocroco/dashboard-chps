@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(CalendarSyncEngine.self) private var sync
     @Environment(VaultService.self) private var vault
     @Environment(FileLibrary.self) private var files
+    @Environment(MoodleService.self) private var moodle
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Course.code) private var courses: [Course]
     @State private var palette = CommandPalettePanelController()
@@ -44,7 +45,11 @@ struct RootView: View {
         .sheet(item: $router.pdfViewer) { request in
             PDFViewerSheet(request: request)
         }
+        .sheet(item: $router.moodleSubmission) { request in
+            MoodleSubmissionSheet(request: request)
+        }
         .task { await sync.runPeriodically() }
+        .task { await moodle.runPeriodically() }
         .task {
             await vault.restore()
             await files.reconcile()
@@ -89,6 +94,8 @@ struct RootView: View {
             CalendarView()
         case .library:
             LibraryView()
+        case .moodle:
+            MoodleView()
         }
     }
 }

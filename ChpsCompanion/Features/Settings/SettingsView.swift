@@ -8,6 +8,7 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.lg) {
                 VaultSection()
+                MoodleSettingsSection()
                 GoogleSection()
                 ICSSection()
                 AssignmentDefaultsSection()
@@ -104,6 +105,60 @@ private struct VaultSection: View {
                         .foregroundStyle(DS.Palette.inkTertiary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+        }
+    }
+}
+
+// MARK: - Moodle
+
+private struct MoodleSettingsSection: View {
+    @Environment(MoodleService.self) private var moodle
+
+    var body: some View {
+        @Bindable var moodle = moodle
+
+        SettingsCard(title: "Moodle URCA",
+                     subtitle: "Connexion CAS à cours.univ-reims.fr : échéances importées en devoirs, supports de cours, notes et dépôt des rendus. Intégration native du serveur MCP urca-moodle-mcp.") {
+            VStack(alignment: .leading, spacing: DS.Space.md) {
+                if let username = moodle.username {
+                    HStack(spacing: DS.Space.sm) {
+                        Image(systemName: moodle.status == .connected ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                            .foregroundStyle(moodle.status == .connected ? DS.Palette.success : DS.Palette.accent)
+                            .frame(width: 18)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(username)
+                                .font(DS.Typography.code)
+                                .foregroundStyle(DS.Palette.ink)
+                            MoodleStatusLine()
+                        }
+                        Spacer()
+                        Button("Actualiser") { Task { await moodle.refresh() } }
+                            .buttonStyle(.tactile(.secondary, size: .small))
+                            .disabled(moodle.isRefreshing)
+                        Button("Déconnecter") { Task { await moodle.disconnect() } }
+                            .buttonStyle(.tactile(.ghost, size: .small))
+                    }
+                    if case .failed = moodle.status {
+                        Divider().overlay(DS.Palette.hairline)
+                        SectionLabel(text: "Mettre à jour les identifiants")
+                        MoodleLoginForm(compact: true)
+                    }
+                } else {
+                    MoodleLoginForm(compact: true)
+                }
+
+                Toggle("Importer automatiquement les échéances des cours rattachés à une UE", isOn: $moodle.autoImport)
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .font(DS.Typography.body)
+                    .onChange(of: moodle.autoImport) { _, isOn in
+                        if isOn { moodle.importDeadlines() }
+                    }
+                Text("Les devoirs importés suivent la préférence Google Calendar ci-dessous. Un devoir importé puis supprimé n'est pas recréé.")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(DS.Palette.inkTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -4,6 +4,7 @@ import SwiftUI
 struct CourseDetailView: View {
     @Environment(AppRouter.self) private var router
     @Environment(FileLibrary.self) private var library
+    @Environment(MoodleService.self) private var moodle
     let course: Course
     let namespace: Namespace.ID
 
@@ -41,6 +42,10 @@ struct CourseDetailView: View {
                         .frame(minWidth: 320, maxWidth: .infinity)
                     CourseFilesCard(course: course)
                         .frame(minWidth: 320, maxWidth: .infinity)
+                }
+
+                if moodle.isConnected {
+                    CourseMoodleCard(course: course)
                 }
             }
             .padding(DS.Space.xxl)

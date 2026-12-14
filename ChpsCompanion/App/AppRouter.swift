@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable, Sendable {
-    case dashboard, courses, assignments, calendar, library
+    case dashboard, courses, assignments, calendar, library, moodle
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .assignments: "Devoirs"
         case .calendar: "Calendrier"
         case .library: "Bibliothèque"
+        case .moodle: "Moodle"
         }
     }
 
@@ -24,6 +25,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .assignments: "tray.full"
         case .calendar: "calendar"
         case .library: "folder"
+        case .moodle: "graduationcap"
         }
     }
 
@@ -34,6 +36,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .assignments: "3"
         case .calendar: "4"
         case .library: "5"
+        case .moodle: "6"
         }
     }
 
@@ -44,6 +47,7 @@ enum AppSection: String, CaseIterable, Identifiable, Sendable {
         case .assignments: "⌘3"
         case .calendar: "⌘4"
         case .library: "⌘5"
+        case .moodle: "⌘6"
         }
     }
 }
@@ -61,6 +65,14 @@ struct AssignmentEditorRequest: Identifiable {
     let assignmentID: PersistentIdentifier?
     /// UE présélectionnée à la création.
     let courseCode: String?
+}
+
+/// Demande de dépôt de fichiers dans un devoir Moodle.
+struct MoodleSubmissionRequest: Identifiable {
+    let id = UUID()
+    /// Lien du devoir (`/mod/assign/view.php?id=…`).
+    let assignmentURL: URL
+    let title: String
 }
 
 /// Demande d'ouverture d'une note du Vault.
@@ -83,6 +95,7 @@ final class AppRouter {
     var assignmentEditor: AssignmentEditorRequest?
     var noteEditor: NoteEditorRequest?
     var pdfViewer: PDFViewerRequest?
+    var moodleSubmission: MoodleSubmissionRequest?
     /// Bibliothèque : vue (fichiers / notes) et classement sélectionné.
     var libraryMode: LibraryMode = .files
     var libraryScope: LibraryScope = .all
@@ -128,6 +141,12 @@ final class AppRouter {
 
     func openNote(_ path: String, startEditing: Bool = false) {
         noteEditor = NoteEditorRequest(path: path, startEditing: startEditing)
+    }
+
+    /// Ouvre le dépôt Moodle si le lien est celui d'un devoir de cours.univ-reims.fr.
+    func submitToMoodle(link: String?, title: String) {
+        guard let link, let url = URL(string: link), MoodleLinks.isAssignment(url) else { return }
+        moodleSubmission = MoodleSubmissionRequest(assignmentURL: url, title: title)
     }
 
     func toggleCommandPalette() {

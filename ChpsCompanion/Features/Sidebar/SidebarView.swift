@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SidebarView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(MoodleService.self) private var moodle
     @Query(filter: #Predicate<Assignment> { !$0.isSubmitted }) private var pendingAssignments: [Assignment]
 
     let courses: [Course]
@@ -103,6 +104,7 @@ struct SidebarView: View {
         switch section {
         case .courses: semesterCourses.isEmpty ? nil : semesterCourses.count
         case .assignments: pendingAssignments.isEmpty ? nil : pendingAssignments.count
+        case .moodle: moodle.unreadCount > 0 ? moodle.unreadCount : nil
         case .dashboard, .calendar, .library: nil
         }
     }

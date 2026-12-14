@@ -7,6 +7,7 @@ struct ChpsCompanionApp: App {
     @State private var sync: CalendarSyncEngine
     @State private var vault: VaultService
     @State private var files: FileLibrary
+    @State private var moodle: MoodleService
     private let container: ModelContainer
 
     init() {
@@ -14,10 +15,13 @@ struct ChpsCompanionApp: App {
         // jamais ouvrir une seconde base (en démo, ce serait une base en mémoire vide pour les vues).
         let container = ChpsCompanionApp.sharedContainer
         self.container = container
-        _sync = State(initialValue: CalendarSyncEngine(context: container.mainContext))
         let vault = VaultService()
         _vault = State(initialValue: vault)
-        _files = State(initialValue: FileLibrary(context: container.mainContext, vault: vault))
+        let sync = CalendarSyncEngine(context: container.mainContext)
+        _sync = State(initialValue: sync)
+        let files = FileLibrary(context: container.mainContext, vault: vault)
+        _files = State(initialValue: files)
+        _moodle = State(initialValue: MoodleService(context: container.mainContext, sync: sync, library: files))
         #if DEBUG
         // Options de lancement pour les captures : `--section=calendar`, `--course=CHPS-701`, `--palette`.
         // Le routeur est construit ici puis confié à `State(initialValue:)` : modifier `_router.wrappedValue`
@@ -44,6 +48,7 @@ struct ChpsCompanionApp: App {
                 .environment(sync)
                 .environment(vault)
                 .environment(files)
+                .environment(moodle)
                 .environment(\.locale, DS.locale)
                 .preferredColorScheme(.light)
                 .tint(DS.Palette.accent)
@@ -61,6 +66,7 @@ struct ChpsCompanionApp: App {
                 .environment(sync)
                 .environment(vault)
                 .environment(files)
+                .environment(moodle)
                 .environment(\.locale, DS.locale)
                 .preferredColorScheme(.light)
                 .tint(DS.Palette.accent)

@@ -45,6 +45,15 @@ struct AssignmentListRow: View {
 
             if isHovered {
                 HStack(spacing: DS.Space.xxs) {
+                    if MoodleLinks.isAssignment(assignment.submitURL) && !assignment.isSubmitted {
+                        Button {
+                            router.submitToMoodle(link: assignment.submitURL, title: assignment.title)
+                        } label: {
+                            Image(systemName: "tray.and.arrow.up")
+                        }
+                        .buttonStyle(IconButtonStyle(diameter: 24))
+                        .help("Déposer des fichiers sur Moodle…")
+                    }
                     if let link = assignment.submitURL.flatMap(URL.init(string:)), link.scheme != nil {
                         Button {
                             NSWorkspace.shared.open(link)
@@ -93,6 +102,9 @@ struct AssignmentListRow: View {
         .onTapGesture(count: 2) { router.editAssignment(assignment) }
         .contextMenu {
             Button("Modifier…") { router.editAssignment(assignment) }
+            if MoodleLinks.isAssignment(assignment.submitURL) {
+                Button("Déposer sur Moodle…") { router.submitToMoodle(link: assignment.submitURL, title: assignment.title) }
+            }
             Button(assignment.isSubmitted ? "Marquer comme non rendu" : "Marquer comme rendu") {
                 withAnimation(DS.Motion.panel) { assignment.isSubmitted.toggle() }
             }

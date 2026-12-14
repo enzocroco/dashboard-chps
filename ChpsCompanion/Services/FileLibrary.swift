@@ -129,6 +129,9 @@ final class FileLibrary {
 
     func clearMessage() { lastImportMessage = nil }
 
+    /// Message affiché dans le bandeau de confirmation (téléchargements Moodle…).
+    func announce(_ message: String) { lastImportMessage = message }
+
     // MARK: Rapprochement avec le disque
 
     /// Synchronise la base avec les dossiers d'attachements du Vault :

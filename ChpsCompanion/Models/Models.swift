@@ -81,6 +81,8 @@ final class Course {
     var vaultFolder: String?
     /// Note index de l'UE dans le Vault (chemin relatif).
     var vaultIndexNote: String?
+    /// Cours Moodle (cours.univ-reims.fr) rattaché à cette UE.
+    var moodleCourseID: Int?
 
     @Relationship(deleteRule: .cascade, inverse: \Assessment.course)
     var assessments: [Assessment] = []
@@ -187,6 +189,10 @@ final class Assignment {
     var googleCalendarID: String?
     var lastSyncError: String?
     var updatedAt: Date = Date.now
+    /// Échéance Moodle d'origine (`moodle:<lien de l'activité>`), si le devoir a été importé.
+    var moodleKey: String?
+    /// Dernière date d'échéance lue dans Moodle (une date modifiée à la main n'est écrasée que si Moodle change la sienne).
+    var moodleDueDate: Date?
 
     init(title: String,
          kind: AssignmentKind,
