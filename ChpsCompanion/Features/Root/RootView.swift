@@ -69,8 +69,7 @@ struct RootView: View {
                     .environment(router)
                     .environment(vault)
                     .environment(\.locale, DS.locale)
-                    .preferredColorScheme(.light)
-                    .tint(DS.Palette.accent)
+                        .tint(DS.Palette.accent)
             }
         } else {
             palette.hide()

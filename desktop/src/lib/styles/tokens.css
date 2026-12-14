@@ -1,0 +1,110 @@
+/*
+ * Design System CHPS — miroir de Theme/DesignTokens.swift (version macOS).
+ * Thème clair « café » et thème sombre, choisis automatiquement selon le système.
+ * Grille 4 pt, filets fins, aucune ombre sauf sur les éléments flottants.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --canvas: #f4efe7;
+  --sidebar: #ece5da;
+  --surface: #fbf8f3;
+  --surface-raised: #fffdfa;
+  --surface-sunken: #ebe4d9;
+
+  /* Encre */
+  --ink-rgb: 36 28 22;
+  --ink: rgb(var(--ink-rgb));
+  --ink-secondary: rgb(var(--ink-rgb) / 0.62);
+  --ink-tertiary: rgb(var(--ink-rgb) / 0.4);
+  --on-ink: #fbf8f3;
+  --hairline: rgb(var(--ink-rgb) / 0.08);
+  --stroke-strong: rgb(var(--ink-rgb) / 0.14);
+  --hover-fill: rgb(var(--ink-rgb) / 0.04);
+  --hatch: rgb(var(--ink-rgb) / 0.05);
+
+  /* Accent orange */
+  --accent-rgb: 242 106 46;
+  --accent: rgb(var(--accent-rgb));
+  --accent-soft: rgb(var(--accent-rgb) / 0.12);
+  --success-rgb: 94 138 92;
+  --success: rgb(var(--success-rgb));
+  --success-soft: rgb(var(--success-rgb) / 0.14);
+
+  /* Teintes d'UE */
+  --tint-sage: #7c9a76;
+  --tint-slate: #6e7d8c;
+  --tint-sand: #c49a5c;
+  --tint-brick: #b0644a;
+  --tint-plum: #8b6a7d;
+  --tint-teal: #4e7e7b;
+  --tint-soft-opacity: 0.16;
+
+  /* Élévation (flottants uniquement) */
+  --floating-shadow: 0 8px 24px rgb(36 28 22 / 0.1), 0 0 0 0.5px rgb(36 28 22 / 0.08);
+
+  /* Espacements */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+
+  /* Rayons */
+  --radius-panel: 24px;
+  --radius-card: 20px;
+  --radius-row: 12px;
+  --radius-field: 12px;
+  --radius-badge: 6px;
+
+  /* Typographie */
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter", Cantarell, "Noto Sans", "Ubuntu", system-ui, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", "Fira Code", "Ubuntu Mono", Consolas, monospace;
+
+  /* Ressorts (approximation CSS des springs SwiftUI) */
+  --spring-micro: 240ms cubic-bezier(0.25, 1, 0.4, 1);
+  --spring-panel: 340ms cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #1b1612;
+    --sidebar: #16120f;
+    --surface: #231d18;
+    --surface-raised: #2d261f;
+    --surface-sunken: #14100d;
+
+    --ink-rgb: 241 233 222;
+    --ink-secondary: rgb(var(--ink-rgb) / 0.66);
+    --ink-tertiary: rgb(var(--ink-rgb) / 0.44);
+    --on-ink: #1b1612;
+    --hairline: rgb(var(--ink-rgb) / 0.09);
+    --stroke-strong: rgb(var(--ink-rgb) / 0.18);
+    --hover-fill: rgb(var(--ink-rgb) / 0.06);
+    --hatch: rgb(var(--ink-rgb) / 0.06);
+
+    --accent-rgb: 244 123 69;
+    --accent-soft: rgb(var(--accent-rgb) / 0.18);
+    --success-rgb: 134 178 130;
+    --success-soft: rgb(var(--success-rgb) / 0.18);
+
+    --tint-sage: #93b28c;
+    --tint-slate: #8c9baa;
+    --tint-sand: #d4ae74;
+    --tint-brick: #cb7c61;
+    --tint-plum: #a98599;
+    --tint-teal: #6c9c98;
+
+    --floating-shadow: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 0.5px rgb(255 255 255 / 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --spring-micro: 1ms linear;
+    --spring-panel: 1ms linear;
+  }
+}

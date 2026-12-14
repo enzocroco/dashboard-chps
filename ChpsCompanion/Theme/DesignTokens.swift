@@ -1,6 +1,7 @@
+import AppKit
 import SwiftUI
 
-/// Design System « café clair » (mode clair uniquement).
+/// Design System « café » : crème en clair, espresso en sombre (suit le système).
 ///
 /// Extrait des captures de référence :
 /// - fond neutre chaud, cartes à peine plus claires, séparées par un filet de 1pt ;
@@ -20,34 +21,36 @@ enum DesignTokens {
 
     // MARK: Couleurs
 
+    /// Chaque couleur existe en clair (« café crème ») et en sombre (« espresso ») ;
+    /// l'app suit l'apparence du système.
     enum Palette {
-        /// Fond de fenêtre (crème).
-        static let canvas = Color(hex: 0xF4EFE7)
+        /// Fond de fenêtre (crème / espresso).
+        static let canvas = Color(light: 0xF4EFE7, dark: 0x1B1612)
         /// Barre latérale : un cran plus foncé que le canevas.
-        static let sidebar = Color(hex: 0xECE5DA)
+        static let sidebar = Color(light: 0xECE5DA, dark: 0x16120F)
         /// Surface des cartes.
-        static let surface = Color(hex: 0xFBF8F3)
+        static let surface = Color(light: 0xFBF8F3, dark: 0x231D18)
         /// Ligne sélectionnée, champs de saisie, carte survolée.
-        static let surfaceRaised = Color(hex: 0xFFFDFA)
+        static let surfaceRaised = Color(light: 0xFFFDFA, dark: 0x2D261F)
         /// Zones en creux : pistes de progression, conteneurs de pilules.
-        static let surfaceSunken = Color(hex: 0xEBE4D9)
+        static let surfaceSunken = Color(light: 0xEBE4D9, dark: 0x14100D)
 
-        /// Encre espresso.
-        static let ink = Color(hex: 0x241C16)
-        static let inkSecondary = Color(hex: 0x241C16, opacity: 0.62)
-        static let inkTertiary = Color(hex: 0x241C16, opacity: 0.40)
+        /// Encre : espresso sur crème, crème sur espresso.
+        static let ink = Color(light: 0x241C16, dark: 0xF1E9DE)
+        static let inkSecondary = Color(light: 0x241C16, dark: 0xF1E9DE, lightOpacity: 0.62, darkOpacity: 0.66)
+        static let inkTertiary = Color(light: 0x241C16, dark: 0xF1E9DE, lightOpacity: 0.40, darkOpacity: 0.44)
         /// Texte posé sur un fond encre.
-        static let onInk = Color(hex: 0xFBF8F3)
+        static let onInk = Color(light: 0xFBF8F3, dark: 0x1B1612)
 
-        static let hairline = Color(hex: 0x241C16, opacity: 0.08)
-        static let strokeStrong = Color(hex: 0x241C16, opacity: 0.14)
-        static let hoverFill = Color(hex: 0x241C16, opacity: 0.04)
+        static let hairline = Color(light: 0x241C16, dark: 0xF1E9DE, lightOpacity: 0.08, darkOpacity: 0.09)
+        static let strokeStrong = Color(light: 0x241C16, dark: 0xF1E9DE, lightOpacity: 0.14, darkOpacity: 0.18)
+        static let hoverFill = Color(light: 0x241C16, dark: 0xF1E9DE, lightOpacity: 0.04, darkOpacity: 0.06)
 
         /// Accent unique : urgence, action principale secondaire.
-        static let accent = Color(hex: 0xF26A2E)
-        static let accentSoft = Color(hex: 0xF26A2E, opacity: 0.12)
-        static let success = Color(hex: 0x5E8A5C)
-        static let successSoft = Color(hex: 0x5E8A5C, opacity: 0.14)
+        static let accent = Color(light: 0xF26A2E, dark: 0xF47B45)
+        static let accentSoft = Color(light: 0xF26A2E, dark: 0xF47B45, lightOpacity: 0.12, darkOpacity: 0.18)
+        static let success = Color(light: 0x5E8A5C, dark: 0x86B282)
+        static let successSoft = Color(light: 0x5E8A5C, dark: 0x86B282, lightOpacity: 0.14, darkOpacity: 0.18)
     }
 
     // MARK: Espacements (grille 4pt)
@@ -107,7 +110,7 @@ enum DesignTokens {
 
     enum Elevation {
         /// Seule ombre autorisée : éléments flottants (palette, popovers).
-        static let floatingColor = Color(hex: 0x241C16, opacity: 0.10)
+        static let floatingColor = Color(light: 0x241C16, dark: 0x000000, lightOpacity: 0.10, darkOpacity: 0.45)
         static let floatingRadius: CGFloat = 6
         static let floatingY: CGFloat = 2
     }
@@ -119,20 +122,41 @@ typealias DS = DesignTokens
 
 extension CourseTint {
     var color: Color {
+        // En sombre, teintes éclaircies pour garder le contraste sur l'espresso.
         switch self {
-        case .sage: Color(hex: 0x7C9A76)
-        case .slate: Color(hex: 0x6E7D8C)
-        case .sand: Color(hex: 0xC49A5C)
-        case .brick: Color(hex: 0xB0644A)
-        case .plum: Color(hex: 0x8B6A7D)
-        case .teal: Color(hex: 0x4E7E7B)
+        case .sage: Color(light: 0x7C9A76, dark: 0x93B28C)
+        case .slate: Color(light: 0x6E7D8C, dark: 0x8C9BAA)
+        case .sand: Color(light: 0xC49A5C, dark: 0xD4AE74)
+        case .brick: Color(light: 0xB0644A, dark: 0xCB7C61)
+        case .plum: Color(light: 0x8B6A7D, dark: 0xA98599)
+        case .teal: Color(light: 0x4E7E7B, dark: 0x6C9C98)
         }
     }
 
-    var softColor: Color { color.opacity(0.14) }
+    var softColor: Color { color.opacity(0.16) }
 }
 
 // MARK: - Helpers
+
+extension Color {
+    /// Couleur qui suit l'apparence du système (clair / sombre).
+    init(light: UInt32, dark: UInt32, lightOpacity: Double = 1, darkOpacity: Double = 1) {
+        let lightColor = NSColor(hex: light, alpha: lightOpacity)
+        let darkColor = NSColor(hex: dark, alpha: darkOpacity)
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : lightColor
+        })
+    }
+}
+
+extension NSColor {
+    convenience init(hex: UInt32, alpha: Double) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: CGFloat(alpha))
+    }
+}
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
