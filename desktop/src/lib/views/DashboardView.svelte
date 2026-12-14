@@ -10,6 +10,9 @@
   import CourseCode from '$lib/components/ui/CourseCode.svelte';
   import EmptyState from '$lib/components/ui/EmptyState.svelte';
   import TodoRow from '$lib/components/TodoRow.svelte';
+  import MailInboxCard from '$lib/components/dashboard/MailInboxCard.svelte';
+  import MoodleActivityCard from '$lib/components/dashboard/MoodleActivityCard.svelte';
+  import { gradedCount, grades } from '$lib/stores/grades.svelte';
   import { DAY, HOUR, dayMonthTime, monthYear, relativeDay, time, timeRange, weekdayLong } from '$lib/dates';
   import { dashboardSnapshot, gradeText, provisionalAverage, todoProgress, upcomingAssignments } from '$lib/metrics';
   import { EXPECTED_ECTS, semesterLevel, tintVar } from '$lib/model';
@@ -29,6 +32,11 @@
   const nextClassCourse = $derived(snapshot.nextClass ? courseByCode(snapshot.nextClass.courseCode) : null);
   const remaining = $derived(next ? Math.max(0, next.dueDate - now) : 0);
   const weekProgress = $derived(snapshot.weekTotal > 0 ? snapshot.weekDone / snapshot.weekTotal : 0);
+  /** Moyenne THoR du semestre affiché, dès qu'au moins une note y est saisie. */
+  const thorAverage = $derived.by(() => {
+    const semester = grades.semester(router.semester);
+    return semester && semester.units.some((u) => gradedCount(u) > 0) ? (semester.total?.grade ?? null) : null;
+  });
 </script>
 
 <div class="scroll page">
@@ -125,12 +133,24 @@
             <span class="t-metric num" class:accent={snapshot.assignmentsWithin7Days > 0}>{snapshot.assignmentsWithin7Days}</span>
             <span class="t-caption ink-3">Rendus sous 7 jours</span>
           </div>
-          <div class="metric">
-            <span class="t-metric num">{snapshot.provisionalAverage !== null ? gradeText(snapshot.provisionalAverage) : '—'}</span>
-            <span class="t-caption ink-3">Moyenne provisoire</span>
-          </div>
+          {#if thorAverage !== null}
+            <button class="metric plain-metric" title="Ouvrir les notes THoR" onclick={() => router.go('grades')}>
+              <span class="t-metric num" class:accent={thorAverage < 10}>{gradeText(thorAverage)}</span>
+              <span class="t-caption ink-3">Moyenne THoR</span>
+            </button>
+          {:else}
+            <div class="metric">
+              <span class="t-metric num">{snapshot.provisionalAverage !== null ? gradeText(snapshot.provisionalAverage) : '—'}</span>
+              <span class="t-caption ink-3">Moyenne provisoire</span>
+            </div>
+          {/if}
         </div>
       </Card>
+    </div>
+
+    <div class="grid communication">
+      <MailInboxCard />
+      <MoodleActivityCard {now} />
     </div>
 
     <div class="grid middle">
@@ -246,11 +266,23 @@
   .middle {
     grid-template-columns: auto 1fr;
   }
+  .communication {
+    grid-template-columns: minmax(0, 1fr) 416px;
+    min-height: 272px;
+  }
+  .plain-metric {
+    border: none;
+    background: none;
+    padding: 0;
+    text-align: left;
+    color: inherit;
+  }
   @media (max-width: 1180px) {
     .top {
       grid-template-columns: 1fr 1fr;
     }
-    .middle {
+    .middle,
+    .communication {
       grid-template-columns: 1fr;
     }
   }

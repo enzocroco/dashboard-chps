@@ -110,47 +110,16 @@ impl MoodleClient {
         };
         let http = self.http();
         http.clear_cookies();
-        let mut response = http.request(Url::parse(LOGIN_URL).unwrap(), Method::GET, None, None, Duration::from_secs(30)).await?;
-        if response.url.host_str() == Some(CAS_HOST) {
-            let changed = || AppError::unexpected("Formulaire CAS introuvable : la page de connexion a changé.");
-            let (mut fields, action) = {
-                let page = Page::new(response.url.clone(), &response.body);
-                let form = page.first("form#fm1").ok_or_else(changed)?;
-                let mut fields: Vec<(String, String)> = Vec::new();
-                for input in form.select(&html::selector("input[type=hidden][name]")) {
-                    let name = input.value().attr("name").unwrap_or_default().to_string();
-                    fields.push((name, input.value().attr("value").unwrap_or_default().to_string()));
+        let response = http.request(Url::parse(LOGIN_URL).unwrap(), Method::GET, None, None, Duration::from_secs(30)).await?;
+        let response = match crate::cas::complete(response, &http, &credentials).await {
+            Ok(response) => response,
+            Err(error) => {
+                if error.kind == "rejected" {
+                    *self.rejection.lock().unwrap() = Some(error.clone());
                 }
-                (fields, form.value().attr("action").unwrap_or("login").to_string())
-            };
-            if !fields.iter().any(|(k, _)| k == "execution") {
-                return Err(changed());
-            }
-            fields.push(("username".into(), credentials.username.clone()));
-            fields.push(("password".into(), credentials.password.clone()));
-            let target = response
-                .url
-                .join(&action)
-                .map_err(|_| AppError::unexpected("Adresse du formulaire CAS invalide."))?;
-            response = http
-                .request(target, Method::POST, Some(form_encode(&fields)), Some("application/x-www-form-urlencoded"), Duration::from_secs(30))
-                .await?;
-            if response.url.host_str() == Some(CAS_HOST) {
-                let error = if response.status == 401 {
-                    AppError::rejected("Le CAS a refusé l'identifiant ou le mot de passe. Vérifie-les dans Réglages → Moodle.")
-                } else {
-                    let page = Page::new(response.url.clone(), &response.body);
-                    let title = html::text(page.first("h1, h2, title"));
-                    let quoted = if title.is_empty() { String::new() } else { format!(" : « {title} »") };
-                    AppError::rejected(format!(
-                        "Le CAS demande une étape supplémentaire (double authentification, mot de passe expiré…){quoted}. \
-                         Connecte-toi une fois dans ton navigateur, puis réessaie."
-                    ))
-                };
-                *self.rejection.lock().unwrap() = Some(error.clone());
                 return Err(error);
             }
-        }
+        };
         let text = response.text();
         match html::sesskey(&text) {
             Some(key) if !html::is_logged_out(&response.url, &text) => Ok(key),

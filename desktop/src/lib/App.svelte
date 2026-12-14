@@ -12,6 +12,9 @@
   import CalendarView from './views/CalendarView.svelte';
   import LibraryView from './views/LibraryView.svelte';
   import MoodleView from './views/MoodleView.svelte';
+  import MailView from './views/MailView.svelte';
+  import GradesView from './views/GradesView.svelte';
+  import MailCompose from './sheets/MailCompose.svelte';
   import CourseEditor from './sheets/CourseEditor.svelte';
   import AssignmentEditor from './sheets/AssignmentEditor.svelte';
   import NoteEditor from './sheets/NoteEditor.svelte';
@@ -24,6 +27,8 @@
   import { vault } from './stores/vault.svelte';
   import { library } from './stores/library.svelte';
   import { moodle } from './stores/moodle.svelte';
+  import { mail } from './stores/mail.svelte';
+  import { grades } from './stores/grades.svelte';
   import { drag } from './stores/drag.svelte';
   import { call, errorMessage } from './api';
 
@@ -40,7 +45,16 @@
       await library.reconcile();
       void sync.runPeriodically();
       void moodle.runPeriodically();
+      mail.runPeriodically();
+      await grades.restore();
+      grades.runPeriodically(() => moodle.isConnected);
     })();
+  });
+
+  // Le webmail utilise l'identifiant URCA de Moodle : il suit ses connexions et déconnexions.
+  $effect(() => {
+    const account = moodle.username;
+    if (persistence.loaded) void mail.syncCredentials(account);
   });
 
   // Toast : disparaît seul après 5 s.
@@ -106,6 +120,10 @@
       <LibraryView />
     {:else if router.section === 'moodle'}
       <MoodleView />
+    {:else if router.section === 'mail'}
+      <MailView />
+    {:else if router.section === 'grades'}
+      <GradesView />
     {/if}
   </main>
 </div>
@@ -117,6 +135,16 @@
 {#if router.preview}{#key router.preview}<FilePreview fileId={router.preview.fileId} />{/key}{/if}
 {#if router.moodleSubmission}{#key router.moodleSubmission}<MoodleSubmission link={router.moodleSubmission.link} title={router.moodleSubmission.title} />{/key}{/if}
 {#if router.settingsOpen}<SettingsSheet />{/if}
+{#if mail.compose}{#key mail.compose.id}<MailCompose mode={mail.compose.mode} />{/key}{/if}
+
+{#if mail.toast}
+  {#key mail.toast.id}
+    <div class="toast floating t-body" role="status" transition:fly={{ y: 16, duration: 280 }}>
+      <span>{mail.toast.message}</span>
+      <button class="icon-btn small" aria-label="Fermer" onclick={() => (mail.toast = null)}>×</button>
+    </div>
+  {/key}
+{/if}
 
 {#if router.toast}
   {#key router.toast.id}

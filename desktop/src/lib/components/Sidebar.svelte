@@ -5,6 +5,8 @@
   import CalendarIcon from '@lucide/svelte/icons/calendar';
   import Folder from '@lucide/svelte/icons/folder';
   import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+  import Mail from '@lucide/svelte/icons/mail';
+  import ListOrdered from '@lucide/svelte/icons/list-ordered';
   import Plus from '@lucide/svelte/icons/plus';
   import Search from '@lucide/svelte/icons/search';
   import Settings from '@lucide/svelte/icons/settings';
@@ -12,6 +14,8 @@
   import { coursesOfSemester, db } from '$lib/stores/db.svelte';
   import { router, SECTIONS, shortcut, type Section } from '$lib/stores/router.svelte';
   import { moodle } from '$lib/stores/moodle.svelte';
+  import { mail } from '$lib/stores/mail.svelte';
+  import { grades } from '$lib/stores/grades.svelte';
   import { SEMESTERS, semesterLevel, tintVar } from '$lib/model';
   import { openTodos } from '$lib/metrics';
 
@@ -21,8 +25,18 @@
     assignments: Inbox,
     calendar: CalendarIcon,
     library: Folder,
-    moodle: GraduationCap
+    moodle: GraduationCap,
+    mail: Mail,
+    grades: ListOrdered
   };
+
+  /** Pastille : notifications Moodle, mails non lus, nouvelles notes THoR. */
+  function badge(section: Section): number {
+    if (section === 'moodle') return moodle.unreadCount;
+    if (section === 'mail') return mail.inboxUnread;
+    if (section === 'grades') return grades.lastNewGrades.length;
+    return 0;
+  }
 
   const courses = $derived(coursesOfSemester(router.semester));
   const openCount = (id: string) => openTodos(db.todos.filter((t) => t.courseId === id)).length;
@@ -53,8 +67,8 @@
           <button class="item" class:active={isActive(section.id)} onclick={() => router.go(section.id)} title={shortcut(section.key)}>
             <span class="icon"><Icon size={16} strokeWidth={1.75} /></span>
             <span class="grow truncate">{section.title}</span>
-            {#if section.id === 'moodle' && moodle.unreadCount > 0}
-              <span class="badge accent num">{moodle.unreadCount}</span>
+            {#if badge(section.id) > 0}
+              <span class="badge accent num">{badge(section.id)}</span>
             {:else}
               <span class="hint t-caption ink-3">{shortcut(section.key)}</span>
             {/if}
