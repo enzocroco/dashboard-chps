@@ -49,10 +49,16 @@ pub struct Download {
 pub struct MoodleHttp {
     client: reqwest::Client,
     cookies: Mutex<HashMap<String, HashMap<String, String>>>,
+    /// Seuls ces hôtes reçoivent des requêtes (Moodle par défaut, Roundcube ou THoR pour les autres clients).
+    allowed_hosts: &'static [&'static str],
 }
 
 impl MoodleHttp {
     pub fn new() -> Self {
+        Self::with_hosts(&ALLOWED_HOSTS)
+    }
+
+    pub fn with_hosts(allowed_hosts: &'static [&'static str]) -> Self {
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .user_agent(USER_AGENT)
@@ -64,23 +70,23 @@ impl MoodleHttp {
             .connect_timeout(Duration::from_secs(20))
             .build()
             .expect("client HTTP");
-        Self { client, cookies: Mutex::new(HashMap::new()) }
+        Self { client, cookies: Mutex::new(HashMap::new()), allowed_hosts }
     }
 
     pub fn clear_cookies(&self) {
         self.cookies.lock().unwrap().clear();
     }
 
-    fn check_host(url: &Url) -> AppResult<String> {
+    fn check_host(&self, url: &Url) -> AppResult<String> {
         let host = url.host_str().unwrap_or_default().to_string();
-        if url.scheme() != "https" || !ALLOWED_HOSTS.contains(&host.as_str()) {
+        if url.scheme() != "https" || !self.allowed_hosts.contains(&host.as_str()) {
             return Err(AppError::new("external", format!("Lien externe non suivi : {url}")));
         }
         Ok(host)
     }
 
     fn builder(&self, url: &Url, method: Method, content_type: Option<&str>, timeout: Duration) -> AppResult<reqwest::RequestBuilder> {
-        let host = Self::check_host(url)?;
+        let host = self.check_host(url)?;
         let mut request = self.client.request(method, url.clone()).timeout(timeout);
         if let Some(content_type) = content_type {
             request = request.header(CONTENT_TYPE, content_type);
@@ -130,12 +136,28 @@ impl MoodleHttp {
         content_type: Option<&str>,
         timeout: Duration,
     ) -> AppResult<Response> {
+        self.request_with(target, method, body, content_type, &[], timeout).await
+    }
+
+    /// Comme `request`, avec des en-têtes supplémentaires (jeton AJAX de Roundcube…).
+    pub async fn request_with(
+        &self,
+        target: Url,
+        method: Method,
+        body: Option<Vec<u8>>,
+        content_type: Option<&str>,
+        headers: &[(&str, String)],
+        timeout: Duration,
+    ) -> AppResult<Response> {
         let mut url = target;
         let mut method = method;
         let mut body = body;
         let mut content_type = content_type.map(str::to_string);
         for _ in 0..=MAX_REDIRECTS {
             let mut request = self.builder(&url, method.clone(), content_type.as_deref(), timeout)?;
+            for (name, value) in headers {
+                request = request.header(*name, value);
+            }
             if let Some(bytes) = &body {
                 request = request.body(bytes.clone());
             }
@@ -198,12 +220,23 @@ impl MoodleHttp {
 
     /// Envoi d'un corps en flux (multipart des dépôts), sans redirection attendue.
     pub async fn upload(&self, target: Url, body: Body, length: u64, content_type: &str, timeout: Duration) -> AppResult<Response> {
-        let response = self
-            .builder(&target, Method::POST, Some(content_type), timeout)?
-            .header(reqwest::header::CONTENT_LENGTH, length)
-            .body(body)
-            .send()
-            .await?;
+        self.upload_with(target, body, length, content_type, &[], timeout).await
+    }
+
+    pub async fn upload_with(
+        &self,
+        target: Url,
+        body: Body,
+        length: u64,
+        content_type: &str,
+        headers: &[(&str, String)],
+        timeout: Duration,
+    ) -> AppResult<Response> {
+        let mut request = self.builder(&target, Method::POST, Some(content_type), timeout)?;
+        for (name, value) in headers {
+            request = request.header(*name, value);
+        }
+        let response = request.header(reqwest::header::CONTENT_LENGTH, length).body(body).send().await?;
         self.store(&response, &target);
         let status = response.status().as_u16();
         let mime = header_string(&response, CONTENT_TYPE);

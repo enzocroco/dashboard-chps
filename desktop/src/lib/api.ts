@@ -131,3 +131,125 @@ export interface ImportedEntry {
   isPdf: boolean;
 }
 export type ImportOutcome = { Ok: ImportedEntry } | { Err: string };
+
+// Mails (webmail Roundcube de l'URCA)
+export type MailFolderRole = 'inbox' | 'drafts' | 'sent' | 'junk' | 'trash' | 'archive' | 'other';
+export interface MailFolder {
+  id: string;
+  name: string;
+  role: MailFolderRole;
+  depth: number;
+}
+export interface MailBootstrap {
+  folders: MailFolder[];
+  quotaPercent: number | null;
+  quotaText: string | null;
+}
+export interface MailAddress {
+  name: string;
+  email: string;
+}
+export interface MailSummary {
+  uid: number;
+  mailbox: string;
+  people: MailAddress[];
+  subject: string;
+  dateText: string;
+  sizeText: string;
+  isSeen: boolean;
+  isAnswered: boolean;
+  isForwarded: boolean;
+  isFlagged: boolean;
+  hasAttachment: boolean;
+  isHighPriority: boolean;
+}
+export interface MailListPage {
+  messages: MailSummary[];
+  totalCount: number;
+  pageCount: number;
+  page: number;
+  searchId: string | null;
+  unread: Record<string, number>;
+  quotaPercent: number | null;
+  quotaText: string | null;
+}
+export interface MailAttachment {
+  part: string;
+  name: string;
+  sizeText: string;
+  mimeType: string;
+}
+export interface MailMessage {
+  uid: number;
+  mailbox: string;
+  subject: string;
+  from: MailAddress[];
+  to: MailAddress[];
+  cc: MailAddress[];
+  replyTo: MailAddress[];
+  dateText: string;
+  bodyHtml: string;
+  attachments: MailAttachment[];
+  hasBlockedRemoteContent: boolean;
+  isSafe: boolean;
+}
+export type MailComposeMode =
+  | { kind: 'new'; to?: string; subject?: string }
+  | { kind: 'reply' | 'replyAll' | 'forward' | 'draft'; uid: number; mailbox: string };
+export interface ComposeAttachment {
+  id: string;
+  name: string;
+  sizeText: string;
+}
+export interface MailDraft {
+  composeId: string;
+  identities: { id: string; label: string }[];
+  identityId: string;
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  quote: string;
+  quoteIsHtml: boolean;
+  body: string;
+  attachments: ComposeAttachment[];
+  draftSaveId: string;
+  maxFileSize: number;
+  formFields: [string, string][];
+}
+
+// Notes THoR
+export interface ThorResult {
+  grade: number | null;
+  text: string;
+  weight: number | null;
+}
+export interface ThorExam {
+  name: string;
+  results: (ThorResult | null)[];
+}
+export interface ThorTotal {
+  text: string;
+  points: number | null;
+  maxPoints: number | null;
+  grade: number | null;
+  note: string | null;
+}
+export interface ThorUnit {
+  code: string;
+  title: string;
+  ects: number | null;
+  points: number | null;
+  sessions: string[];
+  exams: ThorExam[];
+  totals: ThorTotal[];
+}
+export interface ThorSemester {
+  name: string;
+  units: ThorUnit[];
+  total: ThorTotal | null;
+}
+export interface ThorSnapshot {
+  fetchedAt: number; // secondes
+  semesters: ThorSemester[];
+}

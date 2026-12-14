@@ -4,6 +4,8 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(AppRouter.self) private var router
     @Environment(MoodleService.self) private var moodle
+    @Environment(MailService.self) private var mail
+    @Environment(GradesService.self) private var grades
     @Query(filter: #Predicate<Assignment> { !$0.isSubmitted }) private var pendingAssignments: [Assignment]
 
     let courses: [Course]
@@ -105,6 +107,8 @@ struct SidebarView: View {
         case .courses: semesterCourses.isEmpty ? nil : semesterCourses.count
         case .assignments: pendingAssignments.isEmpty ? nil : pendingAssignments.count
         case .moodle: moodle.unreadCount > 0 ? moodle.unreadCount : nil
+        case .mail: mail.inboxUnread > 0 ? mail.inboxUnread : nil
+        case .grades: grades.lastNewGrades.isEmpty ? nil : grades.lastNewGrades.count
         case .dashboard, .calendar, .library: nil
         }
     }

@@ -1,13 +1,16 @@
 //! Dashboard CHPS — version Windows / Linux (Tauri). Le back-end Rust gère le réseau (Moodle, Google, iCal),
 //! le trousseau, le disque et la surveillance du Vault ; l'interface est en Svelte.
 
+mod cas;
 mod error;
 mod files;
 mod google;
 mod ics;
+mod mail;
 mod moodle;
 mod secrets;
 mod store;
+mod thor;
 mod vault;
 
 use std::path::PathBuf;
@@ -19,6 +22,7 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 use error::{AppError, AppResult};
+use mail::client::{Flag, RoundcubeClient};
 use moodle::client::MoodleClient;
 use moodle::submission::{Mode, Plans};
 
@@ -27,6 +31,7 @@ const MOODLE_ACCOUNT: &str = "moodle.cas";
 struct AppState {
     store: store::Store,
     moodle: Arc<MoodleClient>,
+    mail: RoundcubeClient,
     plans: Plans,
     vault: vault::Vault,
     google: google::Google,
@@ -218,6 +223,7 @@ async fn google_api(state: S<'_>, method: String, path: String, query: Vec<(Stri
 fn moodle_restore(state: S) -> AppResult<Option<String>> {
     let saved: Option<moodle::Credentials> = secrets::get(MOODLE_ACCOUNT)?.and_then(|raw| serde_json::from_str(&raw).ok());
     let username = saved.as_ref().map(|c| c.username.clone());
+    state.mail.use_credentials(saved.clone());
     state.moodle.use_credentials(saved);
     Ok(username)
 }
@@ -231,12 +237,16 @@ async fn moodle_connect(state: S<'_>, username: String, password: String) -> App
         state.moodle.use_credentials(None);
         return Err(error);
     }
-    secrets::set(MOODLE_ACCOUNT, &serde_json::to_string(&credentials)?)
+    secrets::set(MOODLE_ACCOUNT, &serde_json::to_string(&credentials)?)?;
+    // Même compte CAS pour le webmail et THoR.
+    state.mail.use_credentials(Some(credentials));
+    Ok(())
 }
 
 #[tauri::command]
 fn moodle_disconnect(state: S) -> AppResult<()> {
     state.moodle.use_credentials(None);
+    state.mail.use_credentials(None);
     secrets::delete(MOODLE_ACCOUNT)
 }
 
@@ -295,17 +305,137 @@ async fn moodle_submit(state: S<'_>, plan_id: String, accept_statement: bool) ->
     state.moodle.submit(&state.plans, &plan_id, accept_statement).await
 }
 
+// MARK: Mails (webmail Roundcube)
+
+#[tauri::command]
+async fn mail_connect(state: S<'_>) -> AppResult<mail::Bootstrap> {
+    state.mail.connect().await
+}
+
+#[tauri::command]
+async fn mail_list(state: S<'_>, mailbox: String, page: i64, query: Option<String>, search_id: Option<String>) -> AppResult<mail::ListPage> {
+    state.mail.list(&mailbox, page, query.as_deref(), search_id.as_deref()).await
+}
+
+#[tauri::command]
+async fn mail_unread(state: S<'_>) -> AppResult<std::collections::HashMap<String, i64>> {
+    state.mail.unread_counts().await
+}
+
+#[tauri::command]
+async fn mail_message(state: S<'_>, uid: i64, mailbox: String, allow_remote: bool) -> AppResult<mail::Message> {
+    state.mail.message(uid, &mailbox, allow_remote).await
+}
+
+#[tauri::command]
+async fn mail_mark(state: S<'_>, uids: Vec<i64>, mailbox: String, flag: String) -> AppResult<()> {
+    let flag = match flag.as_str() {
+        "read" => Flag::Read,
+        "unread" => Flag::Unread,
+        "flagged" => Flag::Flagged,
+        "unflagged" => Flag::Unflagged,
+        _ => return Err(AppError::other("Marque inconnue.")),
+    };
+    state.mail.mark(&uids, &mailbox, flag).await
+}
+
+#[tauri::command]
+async fn mail_move(state: S<'_>, uids: Vec<i64>, mailbox: String, target: String) -> AppResult<()> {
+    state.mail.move_to(&uids, &mailbox, &target).await
+}
+
+#[tauri::command]
+async fn mail_delete(state: S<'_>, uids: Vec<i64>, mailbox: String) -> AppResult<()> {
+    state.mail.delete_permanently(&uids, &mailbox).await
+}
+
+/// Pièce jointe : ouverte avec l'application par défaut, ou rangée dans Téléchargements (chemin renvoyé).
+#[tauri::command]
+async fn mail_attachment(app: AppHandle, state: S<'_>, uid: i64, mailbox: String, part: String, name: String, open: bool) -> AppResult<String> {
+    let temporary = state.mail.download_attachment(uid, &mailbox, &part, &name).await?;
+    if open {
+        app.opener().open_path(temporary.to_string_lossy(), None::<&str>).map_err(|e| AppError::other(e.to_string()))?;
+        return Ok(temporary.to_string_lossy().into_owned());
+    }
+    let downloads = app.path().download_dir().map_err(|e| AppError::other(e.to_string()))?;
+    let entry = files::copy_into(&temporary, &downloads, false)?;
+    let _ = std::fs::remove_file(&temporary);
+    let path = downloads.join(entry.name);
+    let _ = app.opener().reveal_item_in_dir(&path);
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+async fn mail_autocomplete(state: S<'_>, text: String) -> AppResult<Vec<String>> {
+    state.mail.autocomplete(&text).await
+}
+
+#[tauri::command]
+async fn mail_compose(state: S<'_>, mode: mail::ComposeMode) -> AppResult<mail::Draft> {
+    state.mail.compose(&mode).await
+}
+
+#[tauri::command]
+async fn mail_attach(state: S<'_>, path: String, compose_id: String, max_size: i64) -> AppResult<mail::ComposeAttachment> {
+    state.mail.attach(std::path::Path::new(&path), &compose_id, max_size).await
+}
+
+#[tauri::command]
+async fn mail_remove_attachment(state: S<'_>, id: String, compose_id: String) -> AppResult<()> {
+    state.mail.remove_attachment(&id, &compose_id).await
+}
+
+#[tauri::command]
+async fn mail_send(state: S<'_>, draft: mail::Draft, save_only: bool) -> AppResult<Option<String>> {
+    state.mail.send(&draft, save_only).await
+}
+
+// MARK: Notes THoR
+
+#[tauri::command]
+fn thor_cached(state: S) -> Option<thor::Snapshot> {
+    thor::load(&state.store.dir)
+}
+
+#[tauri::command]
+async fn thor_reachable() -> bool {
+    thor::is_reachable().await
+}
+
+/// Relevé des notes (THoR doit être joignable) ; le résultat est gardé sur le disque.
+#[tauri::command]
+async fn thor_fetch(state: S<'_>) -> AppResult<thor::Snapshot> {
+    let credentials: moodle::Credentials = secrets::get(MOODLE_ACCOUNT)?
+        .and_then(|raw| serde_json::from_str(&raw).ok())
+        .ok_or_else(|| AppError::new("noCredentials", "Aucun identifiant URCA enregistré : connecte-toi dans la section Moodle (même compte)."))?;
+    let snapshot = thor::fetch(&credentials).await?;
+    thor::save(&state.store.dir, &snapshot)?;
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn eduvpn_installed() -> bool {
+    thor::eduvpn_path().is_some()
+}
+
+#[tauri::command]
+fn eduvpn_open() -> AppResult<()> {
+    thor::open_eduvpn()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let temp_dir = std::env::temp_dir().join("dashboard-chps");
             let state = AppState {
                 store: store::Store::new(data_dir),
-                moodle: Arc::new(MoodleClient::new(temp_dir)),
+                moodle: Arc::new(MoodleClient::new(temp_dir.clone())),
+                mail: RoundcubeClient::new(temp_dir),
                 plans: Plans::new(),
                 vault: vault::Vault::default(),
                 google: google::Google::new(),
@@ -354,6 +484,24 @@ pub fn run() {
             moodle_download,
             moodle_prepare,
             moodle_submit,
+            mail_connect,
+            mail_list,
+            mail_unread,
+            mail_message,
+            mail_mark,
+            mail_move,
+            mail_delete,
+            mail_attachment,
+            mail_autocomplete,
+            mail_compose,
+            mail_attach,
+            mail_remove_attachment,
+            mail_send,
+            thor_cached,
+            thor_reachable,
+            thor_fetch,
+            eduvpn_installed,
+            eduvpn_open,
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de Dashboard CHPS");

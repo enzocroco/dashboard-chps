@@ -8,6 +8,8 @@
   import { matchCourse } from '$lib/metrics';
   import { courseById, db, sortedCourses } from '$lib/stores/db.svelte';
   import { router, SECTIONS, shortcut } from '$lib/stores/router.svelte';
+  import { mail } from '$lib/stores/mail.svelte';
+  import { grades } from '$lib/stores/grades.svelte';
   import { sync } from '$lib/stores/sync.svelte';
   import { moodle } from '$lib/stores/moodle.svelte';
   import { vault } from '$lib/stores/vault.svelte';
@@ -48,6 +50,8 @@
     if (sync.isSignedIn || db.settings.icsURL) all.push({ id: 'sync', group: 'Actions', title: 'Synchroniser les calendriers', run: () => void sync.syncNow() });
     if (moodle.isConnected) all.push({ id: 'moodle', group: 'Actions', title: 'Actualiser Moodle', run: () => void moodle.refresh() });
     if (vault.isConnected) all.push({ id: 'vault', group: 'Actions', title: 'Réindexer le Vault', run: () => void vault.reindex() });
+    if (mail.isConnected) all.push({ id: 'mail:new', group: 'Actions', title: 'Nouveau message', run: () => mail.openCompose({ kind: 'new' }) });
+    all.push({ id: 'grades', group: 'Actions', title: 'Relever les notes THoR', run: () => (router.go('grades'), grades.refresh()) });
 
     for (const course of sortedCourses())
       all.push({

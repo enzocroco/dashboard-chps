@@ -1,8 +1,9 @@
 // Navigation et feuilles modales : portage de App/AppRouter.swift.
 import { db } from './db.svelte';
+import { mail } from './mail.svelte';
 import type { SemesterCode } from '$lib/model';
 
-export type Section = 'dashboard' | 'courses' | 'assignments' | 'calendar' | 'library' | 'moodle';
+export type Section = 'dashboard' | 'courses' | 'assignments' | 'calendar' | 'library' | 'moodle' | 'mail' | 'grades';
 
 export const SECTIONS: { id: Section; title: string; key: string }[] = [
   { id: 'dashboard', title: 'Tableau de bord', key: '1' },
@@ -10,7 +11,9 @@ export const SECTIONS: { id: Section; title: string; key: string }[] = [
   { id: 'assignments', title: 'Devoirs', key: '3' },
   { id: 'calendar', title: 'Calendrier', key: '4' },
   { id: 'library', title: 'Bibliothèque', key: '5' },
-  { id: 'moodle', title: 'Moodle', key: '6' }
+  { id: 'moodle', title: 'Moodle', key: '6' },
+  { id: 'mail', title: 'Mails', key: '7' },
+  { id: 'grades', title: 'Notes', key: '8' }
 ];
 
 /** Ctrl sur Windows/Linux, ⌘ sur macOS. */
@@ -52,7 +55,7 @@ class Router {
   }
 
   get hasSheet() {
-    return !!(this.courseEditor || this.assignmentEditor || this.noteEditor || this.preview || this.moodleSubmission || this.settingsOpen);
+    return !!(this.courseEditor || this.assignmentEditor || this.noteEditor || this.preview || this.moodleSubmission || this.settingsOpen || mail.compose);
   }
 
   go(section: Section) {

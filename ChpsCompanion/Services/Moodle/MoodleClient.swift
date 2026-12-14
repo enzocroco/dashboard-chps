@@ -60,41 +60,11 @@ actor MoodleClient {
         }
         await http.clearCookies()
         var response = try await http.request(MoodleEndpoint.loginURL)
-
-        if response.url.host == MoodleEndpoint.casHost {
-            let page = try MoodlePage(url: response.url, data: response.body)
-            guard let form = page.first("//form[@id='fm1']") else {
-                throw MoodleError.unexpected("Formulaire CAS introuvable : la page de connexion a changé.")
-            }
-            var fields: [(String, String)] = []
-            for input in page.elements(".//input[@type='hidden'][@name]", in: form) {
-                guard let name = input.attribute(forName: "name")?.stringValue else { continue }
-                fields.append((name, input.attribute(forName: "value")?.stringValue ?? ""))
-            }
-            guard fields.contains(where: { $0.0 == "execution" }) else {
-                throw MoodleError.unexpected("Formulaire CAS introuvable : la page de connexion a changé.")
-            }
-            fields.append(("username", credentials.username))
-            fields.append(("password", credentials.password))
-            let action = HTML.attribute("action", of: form) ?? "login"
-            guard let target = URL(string: action, relativeTo: response.url)?.absoluteURL else {
-                throw MoodleError.unexpected("Adresse du formulaire CAS invalide.")
-            }
-            response = try await http.request(target, method: "POST", body: MoodleForm.encode(fields),
-                                              contentType: "application/x-www-form-urlencoded")
-
-            if response.url.host == MoodleEndpoint.casHost {
-                let error: MoodleError
-                if response.status == 401 {
-                    error = .rejected("Le CAS a refusé l'identifiant ou le mot de passe. Vérifie-les dans Réglages → Moodle.")
-                } else {
-                    let refused = try? MoodlePage(url: response.url, data: response.body)
-                    let title = refused.map { $0.text($0.first("//h1 | //h2 | //title")) } ?? ""
-                    error = .rejected("Le CAS demande une étape supplémentaire (double authentification, mot de passe expiré…)\(title.isEmpty ? "" : " : « \(title) »"). Connecte-toi une fois dans ton navigateur.")
-                }
-                rejection = error
-                throw error
-            }
+        do {
+            response = try await CASLogin.complete(response, http: http, credentials: credentials)
+        } catch let error as MoodleError {
+            if case .rejected = error { rejection = error }
+            throw error
         }
 
         let html = response.text
