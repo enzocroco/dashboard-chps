@@ -2,7 +2,9 @@
 
 Application **macOS native** pour organiser une année de **Master CHPS** (Calcul Haute Performance et Simulation — URCA Reims) : matières, devoirs, emploi du temps, notes Obsidian et fichiers de cours, réunis dans une seule fenêtre.
 
-L'application démarre **vide** : aucune donnée de démonstration, tout ce qui s'y trouve est ce que vous y ajoutez. Tout est stocké **localement** sur votre Mac.
+L'application démarre **vide** : aucune donnée de démonstration, tout ce qui s'y trouve est ce que vous y ajoutez. Tout est stocké **localement** sur votre ordinateur. Le thème **clair ou sombre suit celui du système**.
+
+> **Windows et Linux :** une version multiplateforme aux fonctions identiques se trouve dans [`desktop/`](desktop/README.md) (installateurs `.exe`, `.msi`, `.deb`, `.rpm`, `.AppImage`).
 
 ---
 
@@ -20,7 +22,7 @@ L'application démarre **vide** : aucune donnée de démonstration, tout ce qui 
 
 ## Installation
 
-**Prérequis :** macOS 14 Sonoma ou plus récent (Apple Silicon ou Intel).
+**Prérequis :** macOS 14 Sonoma ou plus récent (Apple Silicon ou Intel). Pour Windows et Linux, voir [`desktop/README.md`](desktop/README.md#installation).
 
 1. Téléchargez `DashboardCHPS-macOS.zip` depuis la page [Releases](../../releases/latest).
 2. Décompressez l'archive et glissez **DashboardCHPS.app** dans le dossier **Applications**.

@@ -15,3 +15,6 @@ CLAUDE.md
 !ChpsCompanion/Assets.xcassets/**/*.png
 *.jpg
 *.webp
+
+# Icônes de l app Tauri (nécessaires au build des installateurs)
+!desktop/src-tauri/icons/*.png
